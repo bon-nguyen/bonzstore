@@ -23,3 +23,4 @@
 5. **Bắt Buộc Sau Khi Sửa**:
    - Cập nhật tài liệu trang tương ứng trong `.feature/dashboard/*.md`.
    - Xác minh biên dịch (`yarn --cwd apps/dashboard build` / `tsc -b`).
+

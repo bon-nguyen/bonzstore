@@ -55,24 +55,27 @@ export function translateStatic(
     return message;
   }
 
-  export function translateBackendMessage(message: string): string {
-    const lang = getCurrentLocale();
-    if (lang === 'vi' || !message) return message;
+export function translateBackendMessage(
+  message: string,
+  localeOverride?: Locale,
+): string {
+  const lang = localeOverride || getCurrentLocale();
+  if (lang === 'vi' || !message) return message;
 
-    const fullTranslated = translateSingleBackendMessage(message);
-    if (fullTranslated !== message) {
-      return fullTranslated;
-    }
-
-    if (message.includes(', ')) {
-      return message
-        .split(', ')
-        .map((part) => translateSingleBackendMessage(part.trim()))
-        .join(', ');
-    }
-
-    return message;
+  const fullTranslated = translateSingleBackendMessage(message);
+  if (fullTranslated !== message) {
+    return fullTranslated;
   }
+
+  if (message.includes(', ')) {
+    return message
+      .split(', ')
+      .map((part) => translateSingleBackendMessage(part.trim()))
+      .join(', ');
+  }
+
+  return message;
+}
 
   interface I18nContextValue {
     locale: Locale;
@@ -127,17 +130,17 @@ export function translateStatic(
     return ctx;
   }
 
-  export function LanguageToggle() {
-    const { locale, toggleLocale } = useI18n();
-    return (
-      <button
-        type="button"
-        onClick={toggleLocale}
-        className="action-btn-secondary px-2.5 py-1.5 font-display text-xs uppercase"
-        title="Switch Language (VI / EN)"
-      >
-        <Languages className="h-3.5 w-3.5 text-foreground dark:text-primary" />
-        <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
-      </button>
-    );
-  }
+export function LanguageToggle() {
+  const { locale, toggleLocale, t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={toggleLocale}
+      className="action-btn-secondary px-2.5 py-1.5 font-display text-xs uppercase"
+      title={t('lang.switchTooltip')}
+    >
+      <Languages className="h-3.5 w-3.5 text-foreground dark:text-primary" />
+      <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
+    </button>
+  );
+}

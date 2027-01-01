@@ -14,3 +14,4 @@
 3. **Bảo mật & Trải nghiệm**:
    - Không lưu hoặc hiển thị thông tin nhạy cảm/mật khẩu mẫu trên client; xử lý lỗi API rõ ràng, thân thiện người dùng.
    - Duy trì ngôn ngữ nhất quán và sẵn sàng mở rộng đa ngôn ngữ khi tích hợp i18n trên Storefront.
+

@@ -7,7 +7,17 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../../../api/client';
+import {
+  AUTH_TOKEN_KEY,
+  clearAuthSession,
+  isSessionIdleExpired,
+  REFRESH_TOKEN_KEY,
+  refreshSessionSingleFlight,
+  saveAuthSession,
+  SESSION_EXPIRED_EVENT,
+  shouldProactivelyRefreshSession,
+  touchSessionActivity,
+} from '../../../api/client';
 import { authApi } from '../../../api/endpoints/auth.api';
 import {
   AuthResponse,
@@ -37,18 +47,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     const token = localStorage.getItem(AUTH_TOKEN_KEY);
-    if (!token) {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+
+    if (!token && !refreshToken) {
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+
+    // Nếu không đăng nhập / không hoạt động quá 7 ngày liên tục -> hủy phiên, buộc đăng nhập lại bằng mật khẩu
+    if (isSessionIdleExpired()) {
+      clearAuthSession();
       setUser(null);
       setIsLoading(false);
       return;
     }
 
     try {
+      // Chủ động xoay vòng Refresh Token khi quay lại trong vòng 7 ngày để gia hạn thêm 7 ngày trượt
+      if (refreshToken && shouldProactivelyRefreshSession()) {
+        const refreshed = await refreshSessionSingleFlight();
+        if (refreshed.user) {
+          setUser(refreshed.user);
+          return;
+        }
+      }
+
       const profile = await authApi.getMe();
+      touchSessionActivity();
       setUser(profile);
     } catch {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      clearAuthSession();
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -56,13 +85,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshProfile();
+    void refreshProfile();
   }, [refreshProfile]);
+
+  // Đồng bộ trạng thái hết phiên, quay lại tab (gia hạn 7 ngày trượt) & đăng xuất đa tab
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearAuthSession();
+      setUser(null);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!localStorage.getItem(REFRESH_TOKEN_KEY)) return;
+
+      if (isSessionIdleExpired()) {
+        handleSessionExpired();
+        return;
+      }
+
+      touchSessionActivity();
+      if (shouldProactivelyRefreshSession()) {
+        void refreshSessionSingleFlight()
+          .then((res) => {
+            if (res.user) setUser(res.user);
+          })
+          .catch(() => {
+            handleSessionExpired();
+          });
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === AUTH_TOKEN_KEY && !event.newValue) {
+        setUser(null);
+      }
+    };
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
   const login = useCallback(async (payload: LoginPayload) => {
     const response = await authApi.adminLogin(payload);
-    localStorage.setItem(AUTH_TOKEN_KEY, response.accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
+    saveAuthSession(response);
     setUser(response.user);
     return response;
   }, []);
@@ -74,8 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore network error on logout
     } finally {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      clearAuthSession();
       setUser(null);
     }
   }, []);

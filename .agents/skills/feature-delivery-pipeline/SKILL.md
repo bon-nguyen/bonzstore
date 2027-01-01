@@ -77,3 +77,4 @@ Sử dụng quy trình 5 giai đoạn dưới đây để đảm bảo mọi vai
    - [ ] Không có mật khẩu cứng / đăng nhập nhanh / lỗi bảo mật cơ bản.
    - [ ] Đủ phân quyền RBAC ở cả Backend Guards và Frontend Page/Action Access.
    - [ ] Không vỡ Docker build hoặc thiếu biến môi trường.
+

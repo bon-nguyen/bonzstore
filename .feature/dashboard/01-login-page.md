@@ -17,10 +17,10 @@
    - Tài khoản Khách hàng dù đúng mật khẩu vẫn bị API chặn với lỗi `403 Forbidden`: *"Tài khoản này không có quyền truy cập vào trang Quản trị (Admin Dashboard)"*.
 3. **Chặn tài khoản bị khóa (`LOCKED` / `INACTIVE`)**:
    - Nếu nhân viên nghỉ việc hoặc bị Admin khóa tài khoản (`status = LOCKED` hoặc `INACTIVE`), hệ thống từ chối đăng nhập ngay lập tức.
-4. **Cấm đăng nhập nhanh & cấm gợi ý mật khẩu (Zero Credential Exposure)**:
-   - **Đã gỡ bỏ hoàn toàn** khu vực **Quick Test — 4 Actor Groups (RBAC Seed)** và mọi nút tự điền tài khoản mẫu khỏi giao diện và bundle phía client.
-   - **Không điền sẵn (prefill)** email hoặc mật khẩu mặc định; không hiển thị gợi ý mật khẩu; vô hiệu hóa autofill trình duyệt (`autoComplete="off"` / `new-password`, `data-lpignore="true"`, `data-1p-ignore="true"`).
-   - Tự động xóa trắng ô mật khẩu và ô CAPTCHA ngay sau mỗi lần đăng nhập thất bại.
+4. **Kiểm soát tài khoản mẫu & không gợi ý mật khẩu ở Production**:
+   - **Ô nhập mặc định luôn trống**: Không điền sẵn (prefill) email hay mật khẩu, vô hiệu hóa autofill trình duyệt (`autoComplete="off"` / `new-password`, `data-lpignore="true"`, `data-1p-ignore="true"`), và tự động xóa trắng ô mật khẩu sau mỗi lần đăng nhập thất bại.
+   - **Chỉ hiển thị 4 nút tài khoản mẫu RBAC Seed khi chạy Development (`import.meta.env.DEV`)**: `1. Super Admin`, `2. Store Manager`, `3. Nhân viên (Staff)`, `4. Khách hàng (Chặn 403)` gắn nhãn `DEV ONLY` để kiểm thử nhanh 4 vai trò; khi build Production (`vite build`), toàn bộ khối này tự động bị loại bỏ khỏi bundle.
+   - **Dữ liệu thao tác nghiệp vụ** (YouTube Live, Video Gói/Trả, Đơn hàng...) tuyệt đối **không dùng fake data**.
 5. **CAPTCHA thích ứng khi đăng nhập sai nhiều lần**:
    - Từ **lần đăng nhập thất bại thứ 3 trở đi** (trong cửa sổ 15 phút), hệ thống bắt buộc hiển thị khối **Xác thực bảo mật (CAPTCHA)** được sinh và kiểm chứng hoàn toàn phía Server (`GET /api/auth/captcha`).
    - Mã CAPTCHA là ảnh **SVG Base64** (hiển thị qua `<img src="data:image/svg+xml;base64,...">`, không dùng `dangerouslySetInnerHTML`), dùng **1 lần duy nhất**, có thời hạn **3 phút**, gắn theo IP và cho phép bấm **Đổi mã**.
@@ -31,6 +31,10 @@
    - **Chống dò tài khoản & Timing Attack**: Luôn so sánh bcrypt thời gian hằng số kể cả khi email không tồn tại và trả về thông báo lỗi chung.
    - **Bẫy Bot tự động (Honeypot)**: Trường ẩn `website` trên form giúp phát hiện và từ chối bot điền form tự động.
    - **Chống XSS, Clickjacking & Cache rò rỉ**: Bật `Helmet` (`X-Frame-Options: DENY`, `CSP`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`), `Cache-Control: no-store` cho mọi API xác thực, giới hạn kích thước body (`100kb`) và giới hạn độ dài mật khẩu (`128` ký tự chống bcrypt DoS).
+7. **Lưu phiên đăng nhập trượt 7 ngày (7-Day Sliding Session)**:
+   - Khi đăng nhập thành công, Dashboard lưu `accessToken`, `refreshToken`, `sessionExpiresAt` (`+7 ngày`) và mốc hoạt động `lastActiveAt` trong `localStorage`.
+   - Khi người dùng truy cập liên tục trong vòng **7 ngày**, hệ thống tự động gia hạn phiên trượt (`POST /api/auth/refresh` cơ chế Single-Flight chống trùng lặp) mỗi khi `accessToken` hết hạn (`401`) hoặc chủ động sau mỗi `12 giờ` hoạt động — người dùng không cần nhập lại mật khẩu.
+   - Chỉ khi **ngừng truy cập / không hoạt động quá 7 ngày liên tục**, phiên hết hạn và hệ thống tự động xóa token, yêu cầu nhập lại mật khẩu tại `/login`.
 
 ---
 

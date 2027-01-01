@@ -19,6 +19,7 @@ import {
   Tags,
   Truck,
   Users,
+  Video,
   Wallet,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -97,6 +98,13 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     to: '/logistics',
     labelKey: 'nav.logistics',
     icon: Building2,
+    permission: PERMISSIONS.DASHBOARD_VIEW,
+    allowedRoles: ADMIN_MANAGER_ROLES,
+  },
+  {
+    to: '/order-videos',
+    labelKey: 'nav.orderVideos',
+    icon: Video,
     permission: PERMISSIONS.DASHBOARD_VIEW,
     allowedRoles: ADMIN_MANAGER_ROLES,
   },

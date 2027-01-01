@@ -17,6 +17,11 @@ export const en: Record<keyof typeof vi, string> = {
   'app.status': 'Status',
   'app.prev': 'Prev',
   'app.next': 'Next',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  'theme.switchToLight': 'Switch to Light Mode',
+  'theme.switchToDark': 'Switch to Dark Mode',
+  'lang.switchTooltip': 'Switch Language (VI / EN)',
   'app.paginationInfo':
     'Showing {start}–{end} of {total} records (Max {limit} / page)',
   'status.ACTIVE': 'Active',
@@ -43,6 +48,7 @@ export const en: Record<keyof typeof vi, string> = {
   'common.add': 'Add',
   'common.edit': 'Edit',
   'nav.logistics': 'Logistics Units',
+  'nav.orderVideos': 'Order Videos (Live)',
   'nav.cashbook': 'Cashbook Ledger',
   'nav.charts': 'Charts & Analytics',
   'nav.users': 'Users & Staff',
@@ -86,8 +92,16 @@ export const en: Record<keyof typeof vi, string> = {
   'login.securityBadgeRbac': '3-Layer RBAC',
   'login.securityBadgeBruteForce': 'Brute-Force & Rate Limit',
   'login.securityBadgeCaptcha': 'Adaptive CAPTCHA',
+  'login.securityBadgeSession': '7-Day Sliding Session (re-auth after 7 days idle)',
   'login.noQuickLoginNote':
-    'Quick sign-in and password suggestions are disabled for security.',
+    'In Production builds, all sample account shortcuts are automatically stripped out.',
+  'login.devAccountsTitle': 'RBAC Seed Test Accounts (4 Roles):',
+  'login.devAdmin': '1. Super Admin',
+  'login.devManager': '2. Store Manager',
+  'login.devStaff': '3. Staff Member',
+  'login.devCustomer': '4. Customer (403 Blocked)',
+  'login.devOnlyNote':
+    'Visible in Development mode only to test 4 roles — operational data never uses fake data.',
 
   // Dashboard Home
   'home.subtitle': 'Anime Figure & Manga Merch — Control Center',
@@ -480,7 +494,9 @@ export const en: Record<keyof typeof vi, string> = {
   'api.tagDeleteSuccess': 'Deleted product tag',
   'api.productImportSuccess': 'Imported product from platform successfully',
   'api.productImportError': 'Failed to import product from platform',
-  'api.networkError': 'Server connection error occurred',
+  'api.networkError': 'Unable to connect to the API server. Please check the server and try again.',
+  'api.timeoutError': 'Server connection timed out. Please try again.',
+  'api.sessionExpired': 'Your session expired after 7 days of inactivity. Please sign in again with your password.',
 
   // Logistics Page & Modals
   'logistics.subtitle': 'Shipping & Warehouse Partners',
@@ -819,6 +835,177 @@ export const en: Record<keyof typeof vi, string> = {
   'importsForm.excelUploadTitle': 'Choose Excel / CSV file from computer',
   'importsForm.excelUploadHint': 'Automatically matches SKU Code with the Products table in inventory',
   'importsForm.excelLoadFromCatalogBtn': 'Quick load product batch from Products table',
+
+  // Order Packing / Return Videos & YouTube Live
+  'orderVideos.subtitle': 'TikTok Shop & Shopee Evidence Center',
+  'orderVideos.title': 'Order Packing & Return Videos (YouTube Live)',
+  'orderVideos.adminManagerOnlyBadge': 'Admin & Manager Only',
+  'orderVideos.description':
+    'Connect YouTube Live streams, auto-detect order codes (1x = Packing Video, ≥ 2x A/B = Packing & Return Videos), clip/stitch evidence, and view frequency analytics.',
+  'orderVideos.ytTitle': 'YouTube Live Channel Integration',
+  'orderVideos.ytStatusOAuth': 'Connected (OAuth 2.0)',
+  'orderVideos.ytStatusDisconnected': 'Disconnected',
+  'orderVideos.ytChannelInfo': 'Channel: {channel} · Last synced: {syncedAt}',
+  'orderVideos.ytDisconnectedDesc':
+    'Configure YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET in .env (Dev: .env.example · Prod: .env.production.example) to connect OAuth 2.0 and sync real livestreams.',
+  'orderVideos.oauthNotConfiguredHint':
+    'YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET are not configured in the server .env file. Add your OAuth keys and restart the API.',
+  'orderVideos.envOAuthStatus': 'OAuth 2.0 (.env): {status}',
+  'orderVideos.envConfigured': 'Configured',
+  'orderVideos.envMissing': 'Not set',
+  'orderVideos.btnConnectOAuth': 'Connect YouTube (OAuth 2.0)',
+  'orderVideos.btnSyncLive': 'Sync Livestreams',
+  'orderVideos.btnAddVideo': 'Add YouTube Link',
+  'orderVideos.btnDisconnect': 'Disconnect',
+  'orderVideos.btnBarcodeScan': 'Barcode Scan Timestamp',
+  'orderVideos.addVideoModalTitle': 'Add YouTube Live Video Manually',
+  'orderVideos.addVideoModalDesc':
+    'Paste a YouTube Watch / Live / youtu.be link or 11-character Video ID to track order codes.',
+  'orderVideos.fieldYtUrl': 'YouTube URL or Video ID',
+  'orderVideos.fieldVideoTitle': 'Livestream Packing Title',
+  'orderVideos.fieldVideoTitlePlaceholder': 'e.g. [LIVE] TikTok Morning Packing — Station 01',
+  'orderVideos.fieldDurationSec': 'Duration (seconds)',
+  'orderVideos.fieldVisibility': 'Visibility',
+  'orderVideos.visUnlisted': 'Unlisted',
+  'orderVideos.visPublic': 'Public',
+  'orderVideos.visPrivate': 'Private',
+  'orderVideos.statTotalVideos': 'Total Live Videos',
+  'orderVideos.statTotalOrders': 'Detected Orders',
+  'orderVideos.statPackingOnly': 'Packing Only (1x)',
+  'orderVideos.statPackingAndReturn': 'Packing & Return (≥ 2x)',
+  'orderVideos.tabOrders': 'Order Lookup',
+  'orderVideos.tabVideos': 'YouTube Live Videos',
+  'orderVideos.tabClips': 'Saved Clips',
+  'orderVideos.tabAnalytics': 'Frequency Analytics',
+  'orderVideos.ordersSectionTitle': 'Search & Audit Videos by Order Code',
+  'orderVideos.autoRuleBadge': '1x = Packing · ≥2x A/B = Packing & Return',
+  'orderVideos.ordersSectionDesc':
+    'Search TikTok Shop / Shopee order codes to jump straight to packing (A) and return (B) timestamps, and stitch evidence clips.',
+  'orderVideos.searchOrdersPlaceholder': 'Search order code (e.g. TT5794..., SPXVN...) or video title...',
+  'orderVideos.filterAllPlatforms': 'All platforms',
+  'orderVideos.platformLocal': 'Internal',
+  'orderVideos.filterAllTypes': 'All classifications',
+  'orderVideos.filterPackingOnly': 'Packing Only (1x)',
+  'orderVideos.filterPackingAndReturn': 'Packing & Return (≥ 2x)',
+  'orderVideos.emptyOrders':
+    'No orders detected yet. Connect YouTube OAuth 2.0 or add a real YouTube video and record barcode timestamps.',
+  'orderVideos.badgeDetectedPackingOnly': '1x → Packing Video',
+  'orderVideos.badgeDetectedPackingAndReturn': '{count}x (A/B) → Packing & Return',
+  'orderVideos.typePacking': 'Packing',
+  'orderVideos.typeReturn': 'Return',
+  'orderVideos.sourceBarcode': 'Barcode Scanner',
+  'orderVideos.sourceOcr': 'Auto OCR',
+  'orderVideos.sourceManual': 'Manual Mark',
+  'orderVideos.btnWatchAndStitch': 'Watch & Stitch A/B',
+  'orderVideos.btnWatchAndClip': 'Watch & Clip',
+  'orderVideos.btnDeleteOccurrence': 'Delete timestamp',
+  'orderVideos.videosSectionTitle': 'Synced YouTube Live Broadcasts',
+  'orderVideos.videosSectionDesc':
+    'Synced from your shop YouTube channel. Trigger frame OCR scanning or record timestamps with a barcode scanner.',
+  'orderVideos.emptyVideos': 'No YouTube Live videos yet. Connect YouTube and click Sync Livestreams.',
+  'orderVideos.colVideo': 'Livestream Video',
+  'orderVideos.colVisibility': 'Visibility',
+  'orderVideos.colDetectedOrders': 'Detected Orders',
+  'orderVideos.colPublishedAt': 'Recorded At',
+  'orderVideos.shortPacking': 'Pack',
+  'orderVideos.shortReturn': 'Ret',
+  'orderVideos.btnScanOcr': 'Scan OCR',
+  'orderVideos.btnMarkOrder': 'Mark Order',
+  'orderVideos.clipsSectionTitle': 'Saved Evidence Clips & Stitched Videos',
+  'orderVideos.clipsSectionDesc':
+    'Play stitched segments directly on YouTube Player or export an MP4 via yt-dlp + ffmpeg for TikTok Shop / Shopee disputes.',
+  'orderVideos.emptyClips': 'No saved clips yet. Open an order and save a clip or stitched comparison.',
+  'orderVideos.clipTypeStitched': 'Stitched (Packing + Return)',
+  'orderVideos.clipTypeSingle': 'Single Clip',
+  'orderVideos.btnPlayClip': 'Play Clip',
+  'orderVideos.btnExportMp4': 'Export MP4 (ffmpeg)',
+  'orderVideos.btnDownloadMp4': 'Download MP4',
+  'orderVideos.btnDeleteClip': 'Delete clip',
+  'orderVideos.barcodeModalTitle': 'Barcode Scan / Mark Order Timestamp',
+  'orderVideos.barcodeModalDesc':
+    'Scan a waybill barcode or enter manually. When an order code appears a second time, it is automatically classified as a Return Video.',
+  'orderVideos.fieldOrderCode': 'Order Code / Waybill ID',
+  'orderVideos.fieldOrderCodeHint': 'Automatically compares timestamps A & B to classify Packing vs Return.',
+  'orderVideos.fieldPlatform': 'Marketplace Platform',
+  'orderVideos.fieldTimestampSec': 'Video Timestamp (seconds)',
+  'orderVideos.fieldSelectVideo': 'Select YouTube Live Video',
+  'orderVideos.noVideoAvailable': 'No videos available (sync first)',
+  'orderVideos.fieldNote': 'Packing / Return Note',
+  'orderVideos.fieldNotePlaceholder': 'e.g. 3-layer shockproof wrap / Unboxed return seal check...',
+  'orderVideos.btnSaveTimestamp': 'Save Timestamp',
+  'orderVideos.playerTitle': 'Evidence Player & Clipper — {orderCode}',
+  'orderVideos.playerDesc':
+    'Adjust start/end seconds for each segment and save as a Packing → Return evidence clip.',
+  'orderVideos.stitchBadge': 'Stitched {count} segments',
+  'orderVideos.btnNextSegment': 'Next Segment',
+  'orderVideos.segmentsListTitle': 'Video segments in chronological order (A → B):',
+  'orderVideos.btnPlaySegment': 'Play Segment',
+  'orderVideos.fieldStartSec': 'Start (sec)',
+  'orderVideos.fieldEndSec': 'End (sec)',
+  'orderVideos.fieldClipTitle': 'Evidence Clip Title',
+  'orderVideos.fieldClipTitlePlaceholder': 'e.g. Packing & Return Proof — TikTok Order...',
+  'orderVideos.btnSaveStitchedClip': 'Save Stitched Video (Packing + Return)',
+  'orderVideos.btnSaveSingleClip': 'Save Single Clip',
+  'orderVideos.defaultStitchTitle': 'Packing & Return Proof',
+  'orderVideos.defaultSingleTitle': 'Packing Video',
+  'orderVideos.analyticsDailyTitle': 'Daily Video & Order Detection Frequency',
+  'orderVideos.analyticsDailyDesc':
+    'Tracks daily livestream frequency, packing detections (A), and return detections (B).',
+  'orderVideos.analyticsVideoCount': 'Livestreams',
+  'orderVideos.analyticsPlatformTitle': 'Platform Breakdown (TikTok Shop / Shopee)',
+  'orderVideos.analyticsSourceAndTopTitle': 'Detection Sources & Top Active Videos',
+  'orderVideos.analyticsTopVideos': 'Top 5 Livestream Videos by Detected Orders',
+  'orderVideos.toastDisconnected': 'Disconnected YouTube channel',
+  'orderVideos.toastSynced': 'Synced successfully (+{count} new, {total} total videos)',
+  'orderVideos.toastVideoAdded': 'Added YouTube video to tracking list',
+  'orderVideos.toastOcrDone': 'Scan completed — extracted {count} real order timestamps',
+  'orderVideos.toastOcrEmpty':
+    'No order timestamps found in the YouTube video description. Use Barcode Scan or manual marking instead.',
+  'orderVideos.toastOccurrenceSaved': 'Saved timestamp and auto-classified Packing / Return',
+  'orderVideos.toastOccurrenceDeleted': 'Deleted order timestamp',
+  'orderVideos.toastClipSaved': 'Saved clip to Evidence Clips Library',
+  'orderVideos.toastExportSuccess': 'Exported MP4 evidence file successfully',
+  'orderVideos.toastClipDeleted': 'Deleted evidence clip',
+  'orderVideos.toastOAuthConnected': 'Connected YouTube OAuth 2.0 channel successfully',
+  'orderVideos.toastOAuthFailed': 'YouTube OAuth 2.0 connection failed, please try again',
+  'orderVideos.toastDownloadError': 'Could not download MP4 evidence file',
+  'orderVideos.searchVideosPlaceholder': 'Search by livestream title, date (e.g. 21.12.26), or YouTube ID...',
+  'orderVideos.btnOpenPopup': 'Open Popup',
+  'orderVideos.btnCutAndDownload': 'Cut & Download MP4',
+  'orderVideos.fieldTimeClock': 'Timestamp (MM:SS or seconds)',
+  'orderVideos.popupVideoLinkLabel': 'YouTube Live Link',
+  'orderVideos.btnCopyLink': 'Copy link',
+  'orderVideos.btnOpenYouTube': 'Open YouTube',
+  'orderVideos.privateEmbedHint':
+    'This video is Private: if YouTube hides the embedded player, make sure you are signed into the channel Gmail in this browser or click "Open YouTube" above.',
+  'orderVideos.popupQuickMarkTitle': 'Quick-Mark Waybill / Order Code in this Video',
+  'orderVideos.popupQuickMarkHint':
+    'Auto-cuts by next order: e.g. mark Order A at 01:00 and Order B at 02:00 → Order A automatically clips 01:00 → 02:00.',
+  'orderVideos.popupTimelineTitle': 'Marked Orders in this Livestream ({count})',
+  'orderVideos.popupTimelineEmpty':
+    'No order codes marked in this video yet. Enter an order code and timestamp (e.g. 01:00) above.',
+  'orderVideos.toastLinkCopied': 'Copied YouTube Live link to clipboard',
+  'orderVideos.toastCopyFailed': 'Could not copy link',
+  'orderVideos.btnMatchByTime': 'Match by Time / CSV',
+  'orderVideos.matchTimeModalTitle': 'Auto-Match Order Code to YouTube Live by Packing Time',
+  'orderVideos.matchTimeModalDesc':
+    'Enter an order code + packing timestamp (or import a TikTok/Shopee CSV). The system automatically matches the exact livestream window and clips until the next order.',
+  'orderVideos.matchTabSingle': 'Match Single Order',
+  'orderVideos.matchTabBulk': 'Bulk Import (CSV)',
+  'orderVideos.fieldPackedAt': 'Packing / Return Date & Time',
+  'orderVideos.btnMatchSingle': 'Find Video & Save Timestamp',
+  'orderVideos.bulkFormatHint': 'Each line: OrderCode, DD/MM/YYYY HH:mm:ss, Platform (optional)',
+  'orderVideos.bulkInputLabel': 'Order codes & packing timestamps',
+  'orderVideos.btnMatchBulk': 'Match All to Livestreams',
+  'orderVideos.bulkParseError':
+    'No valid rows found. Use format: OrderCode, DD/MM/YYYY HH:mm:ss',
+  'orderVideos.toastMatchTimeSuccess': 'Automatically matched to livestream: {video}',
+  'orderVideos.toastBulkMatchSuccess':
+    'Successfully matched {matched}/{total} orders to YouTube Live',
+  'orderVideos.emptySearchOrder':
+    'No timestamp indexed yet for "{code}". Click Match by Time / CSV or Barcode Scan to link it to its livestream.',
+  'orderVideos.matchedVideosByTitle':
+    'Found {count} livestream video(s) matching title/description (click to open):',
 };
 
 /**
@@ -938,6 +1125,11 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
     replace: 'Suspicious session revoked for your protection. Please sign in again.',
   },
   {
+    match: /Phiên đăng nhập đã hết hạn sau 7 ngày không hoạt động/i,
+    replace:
+      'Your session expired after 7 days of inactivity. Please sign in again with your password.',
+  },
+  {
     match: /Refresh token không hợp lệ hoặc đã hết hạn/i,
     replace: 'Refresh token is invalid or has expired.',
   },
@@ -987,6 +1179,64 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
   {
     match: /Không tìm thấy thông báo/i,
     replace: 'Notification not found',
+  },
+  {
+    match: /Chỉ Quản lý cửa hàng \(STORE_MANAGER\) và Super Admin mới được phép truy cập phân hệ Video/i,
+    replace:
+      'Only Store Manager (STORE_MANAGER) and Super Admin are allowed to access the Order Packing & Return Videos module',
+  },
+  {
+    match: /Vui lòng kết nối kênh YouTube bằng OAuth 2\.0/i,
+    replace:
+      'Please connect your YouTube channel via OAuth 2.0 (configure keys in .env) before syncing videos',
+  },
+  {
+    match: /Chưa cấu hình YOUTUBE_CLIENT_ID và YOUTUBE_CLIENT_SECRET trong file \.env/i,
+    replace:
+      'Missing YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET in the server .env file',
+  },
+  {
+    match: /Link hoặc mã YouTube Video ID không hợp lệ/i,
+    replace: 'Invalid YouTube URL or 11-character Video ID',
+  },
+  {
+    match: /Video YouTube này đã tồn tại trong danh sách theo dõi/i,
+    replace: 'This YouTube video already exists in the tracking list',
+  },
+  {
+    match: /Không tìm thấy video YouTube cần quét OCR/i,
+    replace: 'YouTube video for OCR scanning not found',
+  },
+  {
+    match: /Không tìm thấy video livestream được chọn/i,
+    replace: 'Selected livestream video not found',
+  },
+  {
+    match: /Không tìm thấy mốc thời gian đơn hàng/i,
+    replace: 'Order timestamp occurrence not found',
+  },
+  {
+    match: /Không tìm thấy sự kiện phát trực tiếp nào đang quay vào đúng thời điểm này/i,
+    replace:
+      'No livestream was recording at that exact timestamp. Please verify the date/time or sync livestreams first.',
+  },
+  {
+    match: /Định dạng thời điểm đóng gói không hợp lệ/i,
+    replace: 'Invalid packing date/time format',
+  },
+  {
+    match: /Không tìm thấy clip bằng chứng/i,
+    replace: 'Evidence clip not found',
+  },
+  {
+    match: /Máy chủ chưa cài yt-dlp hoặc ffmpeg để xuất file MP4/i,
+    replace:
+      'Server does not have yt-dlp or ffmpeg installed for MP4 export. You can still play stitched clips directly in the YouTube Player.',
+  },
+  {
+    match: /Xuất MP4 thất bại do hạn chế tải video YouTube/i,
+    replace:
+      'MP4 export failed due to YouTube download restrictions or ffmpeg error. You can still play stitched clips directly in the browser.',
   },
 ];
 

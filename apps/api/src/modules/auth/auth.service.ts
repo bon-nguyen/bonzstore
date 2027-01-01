@@ -245,6 +245,13 @@ export class AuthService {
     };
   }
 
+  private getSessionIdleDays(): number {
+    const raw = Number(
+      this.configService.get<string>('SESSION_IDLE_DAYS', '7'),
+    );
+    return Number.isFinite(raw) && raw >= 1 && raw <= 30 ? Math.floor(raw) : 7;
+  }
+
   async refreshTokens(refreshToken: string, rawIp?: string) {
     const ip = this.loginSecurity.normalizeIp(rawIp);
     this.loginSecurity.enforceRateLimit(ip, 'refresh');
@@ -253,7 +260,13 @@ export class AuthService {
       where: { token: refreshToken },
       include: {
         user: {
-          include: { role: true },
+          include: {
+            role: {
+              include: {
+                permissions: { include: { permission: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -274,7 +287,17 @@ export class AuthService {
 
     if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
       throw new UnauthorizedException(
-        'Refresh token không hợp lệ hoặc đã hết hạn',
+        'Phiên đăng nhập đã hết hạn sau 7 ngày không hoạt động. Vui lòng nhập lại mật khẩu để đăng nhập.',
+      );
+    }
+
+    if (tokenRecord.user.status !== 'ACTIVE') {
+      await this.prisma.client.refreshToken.update({
+        where: { id: tokenRecord.id },
+        data: { revoked: true },
+      });
+      throw new ForbiddenException(
+        `Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động (${tokenRecord.user.status})`,
       );
     }
 
@@ -283,11 +306,37 @@ export class AuthService {
       data: { revoked: true },
     });
 
-    return this.issueTokens(
+    await this.prisma.client.user.update({
+      where: { id: tokenRecord.user.id },
+      data: { lastLoginAt: new Date() },
+    });
+
+    const tokens = await this.issueTokens(
       tokenRecord.user.id,
       tokenRecord.user.email,
       tokenRecord.user.role.code,
     );
+
+    return {
+      ...tokens,
+      user: {
+        id: tokenRecord.user.id,
+        email: tokenRecord.user.email,
+        fullName: tokenRecord.user.fullName,
+        phone: tokenRecord.user.phone,
+        avatarUrl: tokenRecord.user.avatarUrl,
+        status: tokenRecord.user.status,
+        role: {
+          id: tokenRecord.user.role.id,
+          code: tokenRecord.user.role.code,
+          name: tokenRecord.user.role.name,
+          isAdminPanel: tokenRecord.user.role.isAdminPanel,
+        },
+        permissions: tokenRecord.user.role.permissions.map(
+          (rp) => rp.permission.code,
+        ),
+      },
+    };
   }
 
   async logout(refreshToken?: string) {
@@ -318,6 +367,19 @@ export class AuthService {
       throw new UnauthorizedException('Không tìm thấy thông tin người dùng');
     }
 
+    // Cập nhật mốc hoạt động gần nhất (throttle 1 giờ) để theo dõi phiên đăng nhập liên tục
+    const now = new Date();
+    const oneHourMs = 60 * 60 * 1000;
+    if (
+      !user.lastLoginAt ||
+      now.getTime() - user.lastLoginAt.getTime() > oneHourMs
+    ) {
+      await this.prisma.client.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: now },
+      });
+    }
+
     return {
       id: user.id,
       email: user.email,
@@ -326,6 +388,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl,
       status: user.status,
       lastLoginAt: user.lastLoginAt,
+      sessionIdleDays: this.getSessionIdleDays(),
       role: {
         id: user.role.id,
         code: user.role.code,
@@ -340,9 +403,10 @@ export class AuthService {
     const payload = { sub: userId, email, roleCode };
     const accessToken = await this.jwtService.signAsync(payload);
 
+    const sessionIdleDays = this.getSessionIdleDays();
     const refreshToken = randomUUID() + '-' + randomUUID();
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
+    expiresAt.setDate(expiresAt.getDate() + sessionIdleDays);
 
     await this.prisma.client.refreshToken.create({
       data: {
@@ -356,6 +420,8 @@ export class AuthService {
       accessToken,
       refreshToken,
       expiresIn: this.configService.get<string>('JWT_EXPIRES_IN', '1d'),
+      sessionExpiresAt: expiresAt.toISOString(),
+      sessionIdleDays,
     };
   }
 }

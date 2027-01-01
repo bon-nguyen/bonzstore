@@ -11,6 +11,9 @@ export const authApi = {
   adminLogin: (payload: LoginPayload): Promise<AuthResponse> =>
     apiClient.post('/auth/admin/login', payload),
 
+  refresh: (refreshToken: string): Promise<AuthResponse> =>
+    apiClient.post('/auth/refresh', { refreshToken }),
+
   getCaptcha: (): Promise<CaptchaChallenge> => apiClient.get('/auth/captcha'),
 
   getLoginSecurityStatus: (): Promise<LoginSecurityStatus> =>

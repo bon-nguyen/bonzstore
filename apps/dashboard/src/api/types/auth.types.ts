@@ -47,6 +47,8 @@ export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: string;
+  sessionExpiresAt?: string;
+  sessionIdleDays?: number;
   user: AuthUser;
 }
 

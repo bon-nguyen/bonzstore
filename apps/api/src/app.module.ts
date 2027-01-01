@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { LogisticsModule } from './modules/logistics/logistics.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OrderVideosModule } from './modules/order-videos/order-videos.module';
 import { ProductsModule } from './modules/products/products.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { UsersModule } from './modules/users/users.module';
@@ -21,11 +22,14 @@ import { UsersModule } from './modules/users/users.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: [`.env.${process.env.NODE_ENV || 'development'}`, '.env'],
       validationSchema: Joi.object({
         NODE_ENV: Joi.string()
           .valid('development', 'production', 'test')
           .default('development'),
         PORT: Joi.number().default(4000),
+        SESSION_IDLE_DAYS: Joi.number().integer().min(1).max(30).default(7),
+        DASHBOARD_URL: Joi.string().default('http://localhost:5173'),
         DATABASE_URL: Joi.string().required(),
         JWT_SECRET: Joi.string().default(
           'bonzstore-super-secret-jwt-access-key-2026',
@@ -34,6 +38,13 @@ import { UsersModule } from './modules/users/users.module';
         CORS_ORIGIN: Joi.string().default(
           'http://localhost:3000,http://localhost:5173',
         ),
+        // YouTube Data API v3 & OAuth 2.0 (tách bằng file .env theo môi trường Dev / Production)
+        YOUTUBE_CLIENT_ID: Joi.string().allow('').optional(),
+        YOUTUBE_CLIENT_SECRET: Joi.string().allow('').optional(),
+        YOUTUBE_API_KEY: Joi.string().allow('').optional(),
+        YOUTUBE_REDIRECT_URI: Joi.string().allow('').optional(),
+        YOUTUBE_COOKIES_BROWSER: Joi.string().allow('').optional(),
+        YOUTUBE_COOKIES_FILE: Joi.string().allow('').optional(),
       }),
     }),
     PrismaModule,
@@ -46,6 +57,7 @@ import { UsersModule } from './modules/users/users.module';
     CashbookModule,
     ImportsModule,
     LogisticsModule,
+    OrderVideosModule,
     HealthModule,
   ],
   providers: [

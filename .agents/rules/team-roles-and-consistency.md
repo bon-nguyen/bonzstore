@@ -114,7 +114,7 @@ Mọi tính năng mới hoặc nâng cấp lớn phải đi qua đúng luồng b
 ### 3.5 Thống nhất Kiến trúc & Tiêu chuẩn Kỹ thuật Giữa Các App
 - **Frontend (`apps/dashboard`, `apps/web`)**: Tách bạch rõ `api/` (gọi REST) → `features/[feature]/hooks/` (TanStack Query) → `features/[feature]/components/` (UI nghiệp vụ) → `pages/` hoặc `app/` (route). Không gọi `axios`/`fetch` trực tiếp bên trong UI component.
 - **Backend (`apps/api`)**: Mỗi tính năng là một NestJS Module chuẩn (`module`, `controller`, `service`, `dto/`), truy cập DB qua `PrismaService`, đặt route tĩnh (như `/stats`) trước route động (`/:id`), luôn biến đổi entity trả ra đúng format thống nhất.
-- **DevOps & Môi trường**: Không commit secret; cấu hình môi trường phải được khai báo và validate rõ (`Joi` ở API, `Zod` ở Frontend); Docker build/deploy nhất quán giữa local và production.
+- **DevOps & Môi trường**: Không commit secret; **không dùng fake data / sandbox giả lập cho tích hợp API bên thứ 3**; mọi khóa tích hợp (YouTube, sàn TMĐT, thanh toán...) dùng **1 bộ tên biến chuẩn duy nhất** và **tách theo 2 file cấu hình môi trường** (Dev: `.env.example` → `.env` local; Production: `.env.production.example` → `.env` trên server deploy), được validate rõ qua `Joi` (API) / `Zod` (Frontend); Docker build/deploy nhất quán giữa local và production.
 
 ### 3.6 Thống nhất Kiểm thử & Tiêu Chuẩn Hoàn Thành (Definition of Done — DoD)
 Một tính năng chỉ được coi là **Hoàn thành (Done)** khi đạt đủ toàn bộ tiêu chí:
