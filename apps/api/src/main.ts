@@ -88,6 +88,7 @@ async function bootstrap() {
     .addTag('products', 'Sản phẩm (SPU/SKU) & Đồng bộ Sàn')
     .addTag('imports', 'Quản lý Nhập hàng (Hoà Bình Logistics & 1688)')
     .addTag('cashbook', 'Sổ Quỹ Thu/Chi & Biểu đồ Phân tích')
+    .addTag('order-videos', 'Video Đóng Gói / Trả Hàng & YouTube Live')
     .addTag('health', 'Kiểm tra hệ thống')
     .build();
 

@@ -21,6 +21,7 @@ import { ImportsPage } from './pages/ImportsPage';
 import { LoginPage } from './pages/LoginPage';
 import { LogisticsPage } from './pages/LogisticsPage';
 import { NotificationSettingsPage } from './pages/NotificationSettingsPage';
+import { OrderVideosPage } from './pages/OrderVideosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { RolesPage } from './pages/RolesPage';
 import { TagsPage } from './pages/TagsPage';
@@ -135,6 +136,17 @@ export function App() {
                           requiredRoles={ADMIN_MANAGER_ROLES}
                         >
                           <LogisticsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="order-videos"
+                      element={
+                        <ProtectedRoute
+                          requiredPermission={PERMISSIONS.DASHBOARD_VIEW}
+                          requiredRoles={ADMIN_MANAGER_ROLES}
+                        >
+                          <OrderVideosPage />
                         </ProtectedRoute>
                       }
                     />

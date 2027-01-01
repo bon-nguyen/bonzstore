@@ -124,10 +124,10 @@
 
 ---
 
-### 5. `POST /api/auth/refresh` — Làm Mới Access Token
+### 5. `POST /api/auth/refresh` — Làm Mới Access Token & Gia Hạn Phiên Trượt 7 Ngày
 - **Quyền truy cập**: `@Public()` (có Rate Limit theo IP)
 - **Request Body**: `{ "refreshToken": "..." }`
-- **Mục đích**: Thu hồi Refresh Token cũ (`revoked = true`) và cấp cặp `accessToken` + `refreshToken` mới (Token Rotation). Tự động phát hiện và thu hồi toàn bộ phiên nếu token cũ bị tái sử dụng.
+- **Mục đích**: Thu hồi Refresh Token cũ (`revoked = true`), kiểm tra tài khoản còn `ACTIVE`, cập nhật `lastLoginAt` và cấp cặp `accessToken` + `refreshToken` mới kèm `sessionExpiresAt` (`+7 ngày`, cấu hình qua `SESSION_IDLE_DAYS`) và hồ sơ `user`. Nếu người dùng không hoạt động quá 7 ngày, token hết hạn và bắt buộc đăng nhập lại bằng mật khẩu. Tự động phát hiện và thu hồi toàn bộ phiên nếu token cũ bị tái sử dụng.
 
 ---
 

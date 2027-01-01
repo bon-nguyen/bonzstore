@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -65,22 +66,25 @@ export function useTheme() {
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   return (
     <button
       type="button"
       onClick={toggleTheme}
       className="action-btn-secondary px-2.5 py-1.5 text-xs"
-      title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      title={
+        theme === 'dark' ? t('theme.switchToLight') : t('theme.switchToDark')
+      }
     >
       {theme === 'dark' ? (
         <>
           <Sun className="h-3.5 w-3.5 text-mint" />
-          <span className="hidden sm:inline">Light</span>
+          <span className="hidden sm:inline">{t('theme.light')}</span>
         </>
       ) : (
         <>
           <Moon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Dark</span>
+          <span className="hidden sm:inline">{t('theme.dark')}</span>
         </>
       )}
     </button>

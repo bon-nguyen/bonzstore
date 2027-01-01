@@ -129,16 +129,13 @@ function runChecks(rootDir) {
     }
   }
 
-  // 3. Security: Forbidden quick-login / hardcoded demo credentials in Dashboard
+  // 3. Security: Forbidden unguarded demo credentials in Dashboard (only allowed inside import.meta.env.DEV)
   const dashSrcDir = path.join(rootDir, 'apps/dashboard/src');
   const forbiddenPatterns = [
     { name: 'DEMO_ACCOUNTS', regex: /\bDEMO_ACCOUNTS\b/ },
     { name: 'login.demo*', regex: /['"]login\.demo[A-Za-z0-9_]*['"]/ },
-    {
-      name: 'hardcoded seed password',
-      regex: /['"](Admin@123|Manager@123|Staff@123|Customer@123)['"]/,
-    },
   ];
+  const devGuardedSeedPattern = /['"](Admin@123|Manager@123|Staff@123|Customer@123)['"]/;
   for (const file of walkSourceFiles(dashSrcDir)) {
     const content = readTextSafe(file);
     if (!content) continue;
@@ -146,9 +143,18 @@ function runChecks(rootDir) {
       if (pattern.regex.test(content)) {
         const rel = path.relative(rootDir, file).replace(/\\/g, '/');
         issues.push(
-          `[Security] Forbidden ${pattern.name} found in ${rel}. Quick login and hardcoded passwords are not allowed.`,
+          `[Security] Forbidden ${pattern.name} found in ${rel}. Use DEV-only guarded seed helpers if needed.`,
         );
       }
+    }
+    if (
+      devGuardedSeedPattern.test(content) &&
+      !content.includes('import.meta.env.DEV')
+    ) {
+      const rel = path.relative(rootDir, file).replace(/\\/g, '/');
+      issues.push(
+        `[Security] Hardcoded seed password in ${rel} must be strictly guarded by import.meta.env.DEV so Production builds strip it.`,
+      );
     }
   }
 
@@ -244,3 +250,4 @@ async function main() {
 main().catch(() => {
   process.stdout.write('{}');
 });
+

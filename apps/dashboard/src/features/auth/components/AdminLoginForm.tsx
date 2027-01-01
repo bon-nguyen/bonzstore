@@ -22,9 +22,47 @@ import { Button } from '../../../components/ui/button';
 import { FormField } from '../../../components/ui/form-field';
 import { Input } from '../../../components/ui/input';
 import { getErrorMessage } from '../../../lib/utils';
-import { LanguageToggle, useI18n } from '../../i18n/I18nContext';
+import {
+  LanguageToggle,
+  translateBackendMessage,
+  type TranslationKey,
+  useI18n,
+} from '../../i18n/I18nContext';
 import { ThemeToggle } from '../../theme/ThemeContext';
 import { useAdminLogin } from '../hooks/useAuth';
+
+interface LoginErrorState {
+  translationKey?: TranslationKey;
+  rawBackendMessage?: string;
+  fallbackText?: string;
+}
+
+const DEV_SEED_ACCOUNTS = [
+  {
+    labelKey: 'login.devAdmin' as const,
+    email: 'admin@bonzstore.com',
+    pass: 'Admin@123',
+    destructive: false,
+  },
+  {
+    labelKey: 'login.devManager' as const,
+    email: 'manager@bonzstore.com',
+    pass: 'Manager@123',
+    destructive: false,
+  },
+  {
+    labelKey: 'login.devStaff' as const,
+    email: 'staff@bonzstore.com',
+    pass: 'Staff@123',
+    destructive: false,
+  },
+  {
+    labelKey: 'login.devCustomer' as const,
+    email: 'customer@bonzstore.com',
+    pass: 'Customer@123',
+    destructive: true,
+  },
+];
 
 function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -36,14 +74,14 @@ function formatCountdown(totalSeconds: number): string {
 export function AdminLoginForm() {
   const navigate = useNavigate();
   const loginMutation = useAdminLogin();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [honeypotWebsite, setHoneypotWebsite] = useState('');
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<LoginErrorState | null>(null);
   const [securityStatus, setSecurityStatus] =
     useState<LoginSecurityStatus | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
@@ -145,10 +183,10 @@ export function AdminLoginForm() {
     e.preventDefault();
     if (isSubmitDisabled) return;
 
-    setErrorMessage(null);
+    setErrorState(null);
 
     if (requiresCaptcha && !captchaAnswer.trim()) {
-      setErrorMessage(t('login.captchaRequiredError'));
+      setErrorState({ translationKey: 'login.captchaRequiredError' });
       captchaInputRef.current?.focus();
       return;
     }
@@ -167,7 +205,17 @@ export function AdminLoginForm() {
       });
       navigate('/', { replace: true });
     } catch (err: unknown) {
-      setErrorMessage(getErrorMessage(err, t('api.loginError')));
+      if (err instanceof ApiError) {
+        setErrorState({
+          translationKey: err.translationKey,
+          rawBackendMessage: err.rawMessage,
+          fallbackText: err.message,
+        });
+      } else {
+        setErrorState({
+          fallbackText: getErrorMessage(err, t('api.loginError')),
+        });
+      }
       // Xóa mật khẩu ngay sau khi nhập sai để tránh lộ/tái sử dụng ngoài ý muốn
       setPassword('');
       setCaptchaAnswer('');
@@ -200,6 +248,21 @@ export function AdminLoginForm() {
     }
   };
 
+  const handleFillDevAccount = (seedEmail: string, seedPass: string) => {
+    if (!import.meta.env.DEV) return;
+    setEmail(seedEmail);
+    setPassword(seedPass);
+    setErrorState(null);
+  };
+
+  const resolvedErrorMessage = errorState
+    ? errorState.translationKey
+      ? t(errorState.translationKey)
+      : errorState.rawBackendMessage
+        ? translateBackendMessage(errorState.rawBackendMessage, locale)
+        : errorState.fallbackText || t('api.loginError')
+    : null;
+
   const showAttemptsWarning =
     !isLocked &&
     securityStatus !== null &&
@@ -208,28 +271,31 @@ export function AdminLoginForm() {
 
   return (
     <div className="stat-card w-full p-6 hover:translate-y-0 sm:p-8">
-      {/* Header */}
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="stat-card-icon shrink-0">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div className="space-y-1">
-            <p className="page-subtitle">{t('login.subtitle')}</p>
-            <h1 className="font-display text-xl font-bold tracking-tight text-foreground">
-              {t('login.title')}
-            </h1>
-          </div>
-        </div>
+      {/* Top Bar: Portal Badge + Language / Theme Toggles */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="page-subtitle whitespace-nowrap">
+          {t('login.subtitle')}
+        </span>
         <div className="flex shrink-0 items-center gap-1.5">
           <LanguageToggle />
           <ThemeToggle />
         </div>
       </div>
 
-      <p className="mb-5 text-xs leading-relaxed text-muted-foreground">
-        {t('login.description')}
-      </p>
+      {/* Title & Shield */}
+      <div className="mb-5 flex items-center gap-3">
+        <div className="stat-card-icon shrink-0">
+          <ShieldCheck className="h-6 w-6" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="font-display text-xl font-bold tracking-tight text-foreground">
+            {t('login.title')}
+          </h1>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            {t('login.description')}
+          </p>
+        </div>
+      </div>
 
       {/* Lockout Alert */}
       {isLocked ? (
@@ -250,13 +316,13 @@ export function AdminLoginForm() {
       ) : null}
 
       {/* General Error Banner */}
-      {errorMessage && !isLocked ? (
+      {resolvedErrorMessage && !isLocked ? (
         <div
           role="alert"
           className="mb-4 flex items-start gap-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{resolvedErrorMessage}</span>
         </div>
       ) : null}
 
@@ -446,7 +512,43 @@ export function AdminLoginForm() {
         </Button>
       </form>
 
-      {/* Security Footer (replaces removed Quick Test / Demo Login block) */}
+      {/* DEV-only RBAC Seed Accounts (automatically stripped from production builds via import.meta.env.DEV) */}
+      {import.meta.env.DEV ? (
+        <div className="mt-5 space-y-2.5 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-foreground">
+              {t('login.devAccountsTitle')}
+            </p>
+            <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              DEV ONLY
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {DEV_SEED_ACCOUNTS.map((acc) => (
+              <Button
+                key={acc.email}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isLocked}
+                onClick={() => handleFillDevAccount(acc.email, acc.pass)}
+                className={
+                  acc.destructive
+                    ? 'text-xs text-rose-600 dark:text-rose-400'
+                    : 'text-xs'
+                }
+              >
+                {t(acc.labelKey)}
+              </Button>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {t('login.devOnlyNote')}
+          </p>
+        </div>
+      ) : null}
+
+      {/* Security Footer */}
       <div className="mt-6 space-y-2.5 border-t border-border pt-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-primary" />
@@ -462,6 +564,9 @@ export function AdminLoginForm() {
           </span>
           <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             {t('login.securityBadgeCaptcha')}
+          </span>
+          <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            {t('login.securityBadgeSession')}
           </span>
         </div>
 

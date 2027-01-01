@@ -20,6 +20,7 @@
 | 5 | **Phân hệ Sản phẩm, Danh mục (`202405`) & Thẻ (`Products` / `Categories` / `Tags`)** | `/products`, `/products/create`, `/categories`, `/tags` | `products.read` *(Thao tác: `products.manage` + `ADMIN_MANAGER_ROLES`)* | [`.feature/dashboard/05-products-categories-page.md`](./dashboard/05-products-categories-page.md) |
 | 6 | **Chuông Thông báo Admin & Trang Cài đặt Thông báo (Thêm / Sửa / Xóa)** | `/settings/notifications` + Header Bell | `dashboard.view` *(Cấu hình & Xóa: `ADMIN_MANAGER_ROLES`)* | [`.feature/dashboard/06-notifications-settings-page.md`](./dashboard/06-notifications-settings-page.md) |
 | 7 | **Phân hệ Nhập hàng Hoà Bình Logistics (`#55479`), Sổ Quỹ Thu/Chi & Biểu đồ Phân tích** | `/imports`, `/cashbook`, `/charts` | `dashboard.view` *(Lập phiếu / Đồng bộ / Restore: `ADMIN_MANAGER_ROLES`)* | [`.feature/dashboard/07-imports-cashbook-charts-page.md`](./dashboard/07-imports-cashbook-charts-page.md) |
+| 8 | **Video Đóng Gói / Trả Hàng & Liên Kết YouTube Live (`OrderVideosPage`)** | `/order-videos` | `dashboard.view` + `ADMIN_MANAGER_ROLES` *(Chỉ Super Admin & Quản lý)* | [`.feature/dashboard/08-order-videos-page.md`](./dashboard/08-order-videos-page.md) |
 
 ---
 
@@ -34,3 +35,4 @@
 | 4 | **API Danh mục, Sản phẩm & Thẻ chuẩn TikTok Shop `202405`** | `/api/categories/*`, `/api/products/*` | [`.feature/api/04-catalog-tiktokshop-api.md`](./api/04-catalog-tiktokshop-api.md) |
 | 5 | **API Thông báo Admin & Cấu hình Sự kiện Thêm / Sửa / Xóa (`CRUD`)** | `/api/notifications/*` | [`.feature/api/05-notifications-api.md`](./api/05-notifications-api.md) |
 | 6 | **API Nhập hàng Hoà Bình Logistics (`#55479`), Sổ Quỹ Thu/Chi & Biểu đồ Phân tích (Auto-Restore)** | `/api/imports/*`, `/api/main-order/*`, `/api/cashbook/*` | [`.feature/api/06-imports-cashbook-charts-api.md`](./api/06-imports-cashbook-charts-api.md) |
+| 7 | **API Video Đóng Gói / Trả Hàng, YouTube Live OAuth & Cắt Ghép Clip** | `/api/order-videos/*` | [`.feature/api/07-order-videos-youtube-api.md`](./api/07-order-videos-youtube-api.md) |

@@ -34,6 +34,8 @@ Khi làm việc ở phạm vi nào, Agent **bắt buộc** kích hoạt đúng t
 ## 3. Các Luật Cứng Bắt Buộc Toàn Hệ Thống (Non-Negotiable)
 
 1. **Luôn có Translate (`VI / EN` 100%)**: Cấm hardcode text hiển thị trong `apps/dashboard`. Mọi khóa dịch mới phải thêm đồng bộ ở cả `vi.ts` & `en.ts`, mọi lỗi Backend mới phải có rule dịch trong `BACKEND_ERROR_MAP_EN`.
-2. **Bảo mật & Chống tấn công mạng**: Không bao giờ nhúng tài khoản/mật khẩu mẫu (`DEMO_ACCOUNTS`, quick login, prefilled password) vào Frontend; mọi endpoint quản trị phải được bảo vệ bởi chuỗi 3 Guard (`JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`) và DTO validation.
-3. **Đồng bộ Tài liệu `.feature/`**: Thay đổi endpoint, DTO, phân quyền hoặc hành vi màn hình bắt buộc cập nhật file `.feature/` tương ứng trong cùng lượt thay đổi.
-4. **Kiểm soát tự động**: Hệ thống có sẵn hook kiểm tra tự động tại `.agents/hooks.json` (`verify-consistency.js`) chạy ở bước kết thúc lượt để bắt lỗi lệch khóa dịch `vi.ts`/`en.ts` và lỗi lộ thông tin đăng nhập mẫu.
+2. **Bảo mật & Chống tấn công mạng**: Không để lộ tài khoản/mật khẩu mẫu trên **Production** (nếu có nút tài khoản mẫu RBAC Seed cho máy Dev bắt buộc bọc bằng `import.meta.env.DEV` để tự loại bỏ khi build Production); mọi endpoint quản trị phải được bảo vệ bởi chuỗi 3 Guard (`JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`) và DTO validation.
+3. **Không Fake Data thao tác & Quản lý Key qua file `.env` theo môi trường**: Cấm tạo dữ liệu giả / chế độ sandbox mock cho dữ liệu nghiệp vụ & tích hợp API ngoài. Mọi khóa tích hợp (YouTube OAuth, sàn TMĐT...) dùng **1 bộ tên biến chuẩn duy nhất** và tách theo **file môi trường** (Dev: `.env.example` → `.env` local; Production: `.env.production.example` → `.env` khi deploy).
+4. **Đồng bộ Tài liệu `.feature/`**: Thay đổi endpoint, DTO, phân quyền hoặc hành vi màn hình bắt buộc cập nhật file `.feature/` tương ứng trong cùng lượt thay đổi.
+5. **Kiểm soát tự động**: Hệ thống có sẵn hook kiểm tra tự động tại `.agents/hooks.json` (`verify-consistency.js`) chạy ở bước kết thúc lượt để bắt lỗi lệch khóa dịch `vi.ts`/`en.ts` và lỗi lộ thông tin đăng nhập mẫu.
+

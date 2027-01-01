@@ -17,6 +17,28 @@ export interface PaginationProps {
   className?: string;
 }
 
+function buildCompactPageTokens(
+  currentPage: number,
+  totalPages: number,
+): Array<number | 'ellipsis-left' | 'ellipsis-right'> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const tokens: Array<number | 'ellipsis-left' | 'ellipsis-right'> = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) tokens.push('ellipsis-left');
+  for (let p = start; p <= end; p++) {
+    tokens.push(p);
+  }
+  if (end < totalPages - 1) tokens.push('ellipsis-right');
+
+  tokens.push(totalPages);
+  return tokens;
+}
+
 export function Pagination({
   page,
   totalPages,
@@ -30,7 +52,7 @@ export function Pagination({
 }: PaginationProps) {
   const { t } = useI18n();
   const safeTotalPages = Math.max(totalPages, 1);
-  const pageNumbers = Array.from({ length: safeTotalPages }, (_, i) => i + 1);
+  const pageTokens = buildCompactPageTokens(page, safeTotalPages);
 
   return (
     <div
@@ -57,13 +79,24 @@ export function Pagination({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          {pageNumbers.map((num) => {
-            const active = num === page;
+          {pageTokens.map((token) => {
+            if (typeof token !== 'number') {
+              return (
+                <span
+                  key={token}
+                  className="inline-flex h-8 min-w-[24px] items-center justify-center px-1 font-mono text-xs text-muted-foreground"
+                >
+                  …
+                </span>
+              );
+            }
+
+            const active = token === page;
             return (
               <button
-                key={num}
+                key={token}
                 type="button"
-                onClick={() => onPageChange(num)}
+                onClick={() => onPageChange(token)}
                 className={cn(
                   'inline-flex h-8 min-w-[32px] items-center justify-center rounded-md border px-2 font-mono text-xs font-bold transition',
                   active
@@ -71,7 +104,7 @@ export function Pagination({
                     : 'border-border bg-background text-foreground hover:bg-muted',
                 )}
               >
-                {num}
+                {token}
               </button>
             );
           })}
@@ -95,7 +128,7 @@ export function Pagination({
               value: String(opt),
               label: t('products.perPage', { limit: opt }),
             }))}
-            className="h-8 w-28 text-xs bg-background"
+            className="h-8 w-28 bg-background text-xs"
           />
         ) : null}
       </div>
