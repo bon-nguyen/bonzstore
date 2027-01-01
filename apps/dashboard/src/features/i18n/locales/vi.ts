@@ -1007,5 +1007,31 @@ export const vi = {
     'Chưa có mốc thời gian nào gắn cho mã "{code}". Bạn có thể bấm Khớp giờ / Import CSV hoặc Quét mã vạch để gắn mã này vào đúng livestream.',
   'orderVideos.matchedVideosByTitle':
     'Tìm thấy {count} video livestream có tiêu đề/mô tả liên quan (bấm để mở):',
+  'orderVideos.analyzeTitle': 'Quét & Phân tích Video tự động (AI Vision + Note mốc thời gian)',
+  'orderVideos.analyzeDesc':
+    'Tách khung hình bằng ffmpeg và dùng AI Vision đọc mã vận đơn trên bàn đóng gói, tự động note mốc thời gian & cắt đoạn đến đơn kế tiếp (01:00 → 02:00).',
+  'orderVideos.analyzeFrom': 'Từ phút (MM:SS)',
+  'orderVideos.analyzeTo': 'Đến phút (MM:SS)',
+  'orderVideos.analyzeInterval': 'Tần suất lấy mẫu',
+  'orderVideos.btnStartAnalyze': 'Quét phân tích video',
+  'orderVideos.analyzeFullVideoLabel': 'Quét toàn bộ thời lượng video ({duration})',
+  'orderVideos.analyzeStageDownloading': 'Bước 1/4: Đang tải đoạn video từ YouTube (yt-dlp)...',
+  'orderVideos.analyzeStageExtracting': 'Bước 2/4: Đang tách khung hình bằng ffmpeg...',
+  'orderVideos.analyzeStageScanning': 'Bước 3/4: AI Vision đang quét phát hiện mã vận đơn ({done}/{total} khung hình)...',
+  'orderVideos.analyzeStageSaving': 'Bước 4/4: Đang lưu mốc thời gian & tự cắt đoạn Gói/Trả...',
+  'orderVideos.analyzeStageCompleted': 'Hoàn tất phân tích — phát hiện {count} mã vận đơn!',
+  'orderVideos.analyzeStageFailed': 'Quét phân tích không thành công',
+  'orderVideos.toastAnalyzeStarted': 'Đã bắt đầu quét phân tích khung hình video...',
+  'orderVideos.toastAnalyzeDone': 'Quét video hoàn tất — đã note {count} mã vận đơn mới!',
+  'orderVideos.customCutTitle': 'Cắt & Tải đoạn Video tùy chọn (MP4)',
+  'orderVideos.customCutDesc':
+    'Chọn mốc bắt đầu và kết thúc (VD: 01:00 → 02:00) để xem trước hoặc cắt tải file MP4 bằng chứng về máy.',
+  'orderVideos.cutInvalidRange': 'Mốc kết thúc phải lớn hơn mốc bắt đầu',
+  'orderVideos.btnUploadCookiesFile': 'Nạp file cookies.txt',
+  'orderVideos.btnReplaceCookiesFile': 'Đổi cookies.txt',
+  'orderVideos.privateCookiesUploadHint':
+    'Video Riêng tư cần file cookies.txt (Chrome/Edge trên Windows khóa đọc cookie trực tiếp). Mở youtube.com → xuất bằng tiện ích rồi nạp ngay tại đây:',
+  'orderVideos.toastCookiesUploaded':
+    'Đã nạp tệp YouTube cookies ({count} mục) — sẵn sàng quét & cắt video Riêng tư!',
 } as const;
 

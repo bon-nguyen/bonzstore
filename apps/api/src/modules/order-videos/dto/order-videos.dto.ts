@@ -340,6 +340,60 @@ export class BulkMatchOrdersByTimeDto {
   items: MatchOrderByTimeDto[];
 }
 
+export class AnalyzeVideoDto {
+  @ApiPropertyOptional({
+    description: 'Giây bắt đầu quét phân tích trong video (mặc định 0)',
+    default: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  startSec?: number = 0;
+
+  @ApiPropertyOptional({
+    description:
+      'Giây kết thúc quét phân tích (mặc định 300s = 5 phút đầu; truyền 0 hoặc bỏ trống khi fullVideo=true để quét hết)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  endSec?: number;
+
+  @ApiPropertyOptional({
+    description: 'true = quét toàn bộ thời lượng video',
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  fullVideo?: boolean = false;
+
+  @ApiPropertyOptional({
+    description: 'Khoảng cách lấy mẫu khung hình (giây), mặc định 5 giây/frame',
+    default: 5,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2)
+  @Max(60)
+  intervalSec?: number = 5;
+}
+
+export class UploadYouTubeCookiesDto {
+  @ApiProperty({
+    description:
+      'Nội dung tệp youtube-cookies.txt (định dạng Netscape xuất từ tiện ích Get cookies.txt LOCALLY)',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'Nội dung tệp cookies.txt không được để trống' })
+  @MaxLength(500000, { message: 'Tệp cookies.txt vượt quá dung lượng cho phép (500KB)' })
+  content: string;
+}
+
 export class AnalyticsQueryDto {
   @ApiPropertyOptional({ default: 14 })
   @IsOptional()

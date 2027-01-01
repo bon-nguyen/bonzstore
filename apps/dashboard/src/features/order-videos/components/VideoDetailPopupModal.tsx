@@ -1,13 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
   Play,
   Plus,
+  ScanSearch,
+  Scissors,
   Trash2,
+  Upload,
+  XCircle,
   Youtube,
 } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type {
   OrderLiveVideoItem,
@@ -32,6 +38,10 @@ import {
   useDeleteOccurrence,
   useQuickExportClipMp4,
   useRecordBarcodeScan,
+  useStartVideoAnalysis,
+  useUploadYouTubeCookies,
+  useVideoAnalysisStatus,
+  useVideoAnalyzerCapabilities,
   useVideoOccurrences,
 } from '../hooks/useOrderVideos';
 import {
@@ -51,7 +61,14 @@ export function VideoDetailPopupModal({
   onDownloadExportedClip,
 }: VideoDetailPopupModalProps) {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
+
   const occurrencesQuery = useVideoOccurrences(video?.id);
+  const capsQuery = useVideoAnalyzerCapabilities(Boolean(video));
+  const analyzeStatusQuery = useVideoAnalysisStatus(video?.id);
+  const startAnalysis = useStartVideoAnalysis();
+  const uploadCookies = useUploadYouTubeCookies();
+  const cookiesFileInputRef = useRef<HTMLInputElement | null>(null);
   const recordScan = useRecordBarcodeScan();
   const deleteOccurrence = useDeleteOccurrence();
   const quickExport = useQuickExportClipMp4();
@@ -60,20 +77,65 @@ export function VideoDetailPopupModal({
     startSec: number;
     endSec?: number;
   }>({ startSec: 0 });
+
+  // AI Video Scan controls
+  const [scanStartInput, setScanStartInput] = useState('00:00');
+  const [scanEndInput, setScanEndInput] = useState('05:00');
+  const [scanFullVideo, setScanFullVideo] = useState(false);
+  const [scanIntervalSec, setScanIntervalSec] = useState('5');
+
+  // Custom Cut & Download controls
+  const [cutStartInput, setCutStartInput] = useState('01:00');
+  const [cutEndInput, setCutEndInput] = useState('02:00');
+  const [cutOrderCode, setCutOrderCode] = useState('');
+
+  // Quick Manual Mark controls
   const [orderCode, setOrderCode] = useState('');
   const [platform, setPlatform] = useState<OrderVideoPlatform>('TIKTOK_SHOP');
   const [timeInput, setTimeInput] = useState('01:00');
   const [note, setNote] = useState('');
+
+  const lastCompletedJobRef = useRef<string>('');
 
   useEffect(() => {
     if (video) {
       setPlayRange({ startSec: 0 });
       setOrderCode('');
       setNote('');
+      setCutOrderCode('');
+      setScanStartInput('00:00');
+      setScanEndInput(
+        formatSecondsClock(Math.min(video.durationSeconds || 300, 300)),
+      );
+      setScanFullVideo(false);
     }
   }, [video]);
 
+  // Tự động làm mới danh sách mốc thời gian khi job quét AI hoàn tất
+  const job = analyzeStatusQuery.data;
+  useEffect(() => {
+    if (
+      job?.stage === 'COMPLETED' &&
+      job.jobId &&
+      lastCompletedJobRef.current !== job.jobId
+    ) {
+      lastCompletedJobRef.current = job.jobId;
+      void queryClient.invalidateQueries({ queryKey: ['order-videos'] });
+      toast.success(
+        t('orderVideos.toastAnalyzeDone', { count: job.detectedCount }),
+      );
+    }
+  }, [job, queryClient, t]);
+
   if (!video) return null;
+
+  const isAnalyzing = Boolean(
+    job &&
+    (job.stage === 'DOWNLOADING' ||
+      job.stage === 'EXTRACTING_FRAMES' ||
+      job.stage === 'ANALYZING_FRAMES' ||
+      job.stage === 'SAVING'),
+  );
 
   const liveUrl = `https://youtube.com/live/${video.youtubeVideoId}`;
   const embedParams = new URLSearchParams({
@@ -92,6 +154,60 @@ export function VideoDetailPopupModal({
       toast.success(t('orderVideos.toastLinkCopied'));
     } catch {
       toast.error(t('orderVideos.toastCopyFailed'));
+    }
+  };
+
+  const handleUploadCookiesFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const content = await file.text();
+      await uploadCookies.mutateAsync(content);
+    } catch {
+      // handled by mutation onError toast
+    }
+  };
+
+  const handleStartAnalyze = async (e: FormEvent) => {
+    e.preventDefault();
+    const startSec = parseFlexibleTimeToSeconds(scanStartInput);
+    const endSec = parseFlexibleTimeToSeconds(scanEndInput);
+    await startAnalysis.mutateAsync({
+      videoId: video.id,
+      payload: {
+        startSec,
+        endSec: scanFullVideo ? undefined : endSec,
+        fullVideo: scanFullVideo,
+        intervalSec: Number(scanIntervalSec) || 5,
+      },
+    });
+  };
+
+  const handleCustomCutDownload = async (e: FormEvent) => {
+    e.preventDefault();
+    const startSec = parseFlexibleTimeToSeconds(cutStartInput);
+    const endSec = parseFlexibleTimeToSeconds(cutEndInput);
+    if (endSec <= startSec) {
+      toast.error(t('orderVideos.cutInvalidRange'));
+      return;
+    }
+    const labelCode = cutOrderCode.trim().toUpperCase() || video.youtubeVideoId;
+    const exported = await quickExport.mutateAsync({
+      title: `${labelCode} (${formatSecondsClock(startSec)} - ${formatSecondsClock(endSec)})`,
+      orderCode: labelCode,
+      segments: [
+        {
+          videoId: video.id,
+          startSec,
+          endSec,
+          label: `${labelCode} (${formatSecondsClock(startSec)} → ${formatSecondsClock(endSec)})`,
+          classification: 'PACKING',
+        },
+      ],
+    });
+    if (exported.exportStatus === 'EXPORTED') {
+      await onDownloadExportedClip(exported);
     }
   };
 
@@ -136,6 +252,25 @@ export function VideoDetailPopupModal({
   };
 
   const occs = occurrencesQuery.data?.occurrences || [];
+  const caps = capsQuery.data;
+
+  const stageLabel =
+    job?.stage === 'DOWNLOADING'
+      ? t('orderVideos.analyzeStageDownloading')
+      : job?.stage === 'EXTRACTING_FRAMES'
+        ? t('orderVideos.analyzeStageExtracting')
+        : job?.stage === 'ANALYZING_FRAMES'
+          ? t('orderVideos.analyzeStageScanning', {
+            done: job.framesProcessed,
+            total: job.framesTotal,
+          })
+          : job?.stage === 'SAVING'
+            ? t('orderVideos.analyzeStageSaving')
+            : job?.stage === 'COMPLETED'
+              ? t('orderVideos.analyzeStageCompleted', {
+                count: job.detectedCount,
+              })
+              : '';
 
   return (
     <Dialog open={Boolean(video)} onOpenChange={(open) => !open && onClose()}>
@@ -152,7 +287,7 @@ export function VideoDetailPopupModal({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Embedded Player + Direct YouTube Link Bar */}
+          {/* 1. Embedded Player + Direct YouTube Link Bar */}
           <div className="overflow-hidden rounded-xl border border-border bg-black">
             <div className="aspect-video w-full">
               <iframe
@@ -202,16 +337,315 @@ export function VideoDetailPopupModal({
             </div>
           </div>
 
-          {video.visibility === 'PRIVATE' ? (
-            <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
-              {t('orderVideos.privateEmbedHint')}
-            </p>
-          ) : null}
+          {/* 2. AI Video Frame Analyzer (Quét phân tích phát hiện mã vận đơn & tự note mốc thời gian) */}
+          <form
+            onSubmit={handleStartAnalyze}
+            className="space-y-3 rounded-xl border border-teal-600/30 bg-teal-500/5 p-4 dark:border-primary/30 dark:bg-primary/5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <ScanSearch className="h-4 w-4 text-teal-700 dark:text-primary" />
+                  <span>{t('orderVideos.analyzeTitle')}</span>
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {t('orderVideos.analyzeDesc')}
+                </p>
+              </div>
+              {caps ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                  {[
+                    { label: 'yt-dlp', ok: caps.ytDlpInstalled },
+                    { label: 'ffmpeg', ok: caps.ffmpegInstalled },
+                    {
+                      label: 'AI Vision',
+                      ok: caps.geminiConfigured || caps.zbarInstalled,
+                    },
+                    ...(video.visibility === 'PRIVATE'
+                        ? [
+                          {
+                            label:
+                              caps.cookiesSource === 'FILE'
+                                ? 'Cookies (File)'
+                                : 'Cookies',
+                            ok: caps.cookiesSource === 'FILE',
+                          },
+                        ]
+                        : []),
+                  ].map((pill) => (
+                    <span
+                      key={pill.label}
+                      className={
+                        pill.ok
+                          ? 'inline-flex items-center gap-1 rounded-full border border-teal-600/30 bg-teal-500/15 px-2 py-0.5 text-teal-700 dark:text-primary'
+                          : 'inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-700 dark:text-amber-300'
+                      }
+                    >
+                      {pill.ok ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : (
+                        <XCircle className="h-3 w-3" />
+                      )}
+                      <span>{pill.label}</span>
+                    </span>
+                  ))}
+                  {video.visibility === 'PRIVATE' ? (
+                    <>
+                      <input
+                        ref={cookiesFileInputRef}
+                        type="file"
+                        accept=".txt,text/plain"
+                        className="hidden"
+                        onChange={(e) => void handleUploadCookiesFile(e)}
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadCookies.isPending}
+                        onClick={() => cookiesFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                      >
+                        <Upload className="h-3 w-3" />
+                        <span>
+                          {caps.cookiesSource === 'FILE'
+                            ? t('orderVideos.btnReplaceCookiesFile')
+                            : t('orderVideos.btnUploadCookiesFile')}
+                        </span>
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
 
-          {/* Quick Inline Mark Order Form (Auto-cuts previous order end = next order start) */}
+            {video.visibility === 'PRIVATE' && caps && caps.cookiesSource !== 'FILE' ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+                <p className="min-w-0 flex-1">
+                  {t('orderVideos.privateCookiesUploadHint')}{' '}
+                  <a
+                    href="https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold underline"
+                  >
+                    Get cookies.txt LOCALLY
+                  </a>
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  isLoading={uploadCookies.isPending}
+                  leftIcon={<Upload className="h-3.5 w-3.5" />}
+                  onClick={() => cookiesFileInputRef.current?.click()}
+                  className="h-7 shrink-0 px-2.5 text-[11px]"
+                >
+                  {t('orderVideos.btnUploadCookiesFile')}
+                </Button>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <FormField
+                  label={t('orderVideos.analyzeFrom')}
+                  htmlFor="scan-from"
+                >
+                  <Input
+                    id="scan-from"
+                    value={scanStartInput}
+                    disabled={scanFullVideo || isAnalyzing}
+                    onChange={(e) => setScanStartInput(e.target.value)}
+                    placeholder="00:00"
+                    className="h-9 font-mono text-xs"
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-3">
+                <FormField
+                  label={t('orderVideos.analyzeTo')}
+                  htmlFor="scan-to"
+                >
+                  <Input
+                    id="scan-to"
+                    value={scanEndInput}
+                    disabled={scanFullVideo || isAnalyzing}
+                    onChange={(e) => setScanEndInput(e.target.value)}
+                    placeholder="05:00"
+                    className="h-9 font-mono text-xs"
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-3">
+                <FormField
+                  label={t('orderVideos.analyzeInterval')}
+                  htmlFor="scan-interval"
+                >
+                  <Select
+                    id="scan-interval"
+                    value={scanIntervalSec}
+                    disabled={isAnalyzing}
+                    onChange={(e) => setScanIntervalSec(e.target.value)}
+                    options={[
+                      { value: '3', label: '3s / frame' },
+                      { value: '5', label: '5s / frame' },
+                      { value: '10', label: '10s / frame' },
+                      { value: '15', label: '15s / frame' },
+                    ]}
+                    className="h-9 text-xs"
+                  />
+                </FormField>
+              </div>
+              <div className="flex items-end sm:col-span-3">
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={startAnalysis.isPending || isAnalyzing}
+                  leftIcon={<ScanSearch className="h-3.5 w-3.5" />}
+                  className="h-9 w-full"
+                >
+                  {t('orderVideos.btnStartAnalyze')}
+                </Button>
+              </div>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={scanFullVideo}
+                disabled={isAnalyzing}
+                onChange={(e) => setScanFullVideo(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-border accent-primary"
+              />
+              <span>
+                {t('orderVideos.analyzeFullVideoLabel', {
+                  duration: formatSecondsClock(video.durationSeconds),
+                })}
+              </span>
+            </label>
+
+            {/* Live Progress Bar */}
+            {job && job.stage !== 'IDLE' ? (
+              <div className="space-y-1.5 rounded-lg border border-border bg-card p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">
+                    {job.stage === 'FAILED'
+                      ? t('orderVideos.analyzeStageFailed')
+                      : stageLabel}
+                  </span>
+                  <span className="font-mono text-muted-foreground">
+                    {job.progressPercent}%
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={
+                      job.stage === 'FAILED'
+                        ? 'h-full bg-rose-500 transition-all'
+                        : 'h-full bg-teal-600 transition-all dark:bg-primary'
+                    }
+                    style={{ width: `${Math.max(4, job.progressPercent)}%` }}
+                  />
+                </div>
+                {job.error ? (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                    {job.error}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </form>
+
+          {/* 3. Custom Clip Cutter & Download (Cắt & Tải đoạn bất kỳ về máy) */}
+          <form
+            onSubmit={handleCustomCutDownload}
+            className="space-y-3 rounded-xl border border-border bg-muted/25 p-3.5"
+          >
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Scissors className="h-4 w-4 text-teal-700 dark:text-primary" />
+                <span>{t('orderVideos.customCutTitle')}</span>
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {t('orderVideos.customCutDesc')}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <FormField
+                  label={t('orderVideos.analyzeFrom')}
+                  htmlFor="cut-from"
+                >
+                  <Input
+                    id="cut-from"
+                    value={cutStartInput}
+                    onChange={(e) => setCutStartInput(e.target.value)}
+                    placeholder="01:00"
+                    className="h-9 font-mono text-xs"
+                    required
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-3">
+                <FormField label={t('orderVideos.analyzeTo')} htmlFor="cut-to">
+                  <Input
+                    id="cut-to"
+                    value={cutEndInput}
+                    onChange={(e) => setCutEndInput(e.target.value)}
+                    placeholder="02:00"
+                    className="h-9 font-mono text-xs"
+                    required
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-3">
+                <FormField
+                  label={t('orderVideos.fieldOrderCode')}
+                  htmlFor="cut-code"
+                >
+                  <Input
+                    id="cut-code"
+                    value={cutOrderCode}
+                    onChange={(e) =>
+                      setCutOrderCode(e.target.value.toUpperCase())
+                    }
+                    placeholder="SPXVN... / TT..."
+                    className="h-9 font-mono text-xs uppercase"
+                  />
+                </FormField>
+              </div>
+              <div className="flex items-end gap-1.5 sm:col-span-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setPlayRange({
+                      startSec: parseFlexibleTimeToSeconds(cutStartInput),
+                      endSec: parseFlexibleTimeToSeconds(cutEndInput),
+                    })
+                  }
+                  className="h-9 px-2.5"
+                  title={t('orderVideos.btnPlaySegment')}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={quickExport.isPending}
+                  leftIcon={<Download className="h-3.5 w-3.5" />}
+                  className="h-9 flex-1"
+                >
+                  {t('orderVideos.btnCutAndDownload')}
+                </Button>
+              </div>
+            </div>
+          </form>
+
+          {/* 4. Quick Inline Manual Mark Form */}
           <form
             onSubmit={handleQuickMark}
-            className="space-y-3 rounded-xl border border-border bg-muted/30 p-3.5"
+            className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5"
           >
             <div className="space-y-0.5">
               <p className="text-xs font-bold text-foreground">
@@ -288,7 +722,7 @@ export function VideoDetailPopupModal({
             </div>
           </form>
 
-          {/* Timeline of Marked Orders inside this Video */}
+          {/* 5. Timeline of Detected / Marked Orders inside this Video */}
           <div className="space-y-2">
             <p className="text-xs font-bold text-foreground">
               {t('orderVideos.popupTimelineTitle', { count: occs.length })}
@@ -386,4 +820,3 @@ export function VideoDetailPopupModal({
     </Dialog>
   );
 }
-

@@ -1006,6 +1006,32 @@ export const en: Record<keyof typeof vi, string> = {
     'No timestamp indexed yet for "{code}". Click Match by Time / CSV or Barcode Scan to link it to its livestream.',
   'orderVideos.matchedVideosByTitle':
     'Found {count} livestream video(s) matching title/description (click to open):',
+  'orderVideos.analyzeTitle': 'Auto Video Scan & Analysis (AI Vision + Timestamp Notes)',
+  'orderVideos.analyzeDesc':
+    'Extracts frames with ffmpeg and uses AI Vision to read waybill codes on the packing table, auto-noting timestamps & clipping until the next order (01:00 → 02:00).',
+  'orderVideos.analyzeFrom': 'From (MM:SS)',
+  'orderVideos.analyzeTo': 'To (MM:SS)',
+  'orderVideos.analyzeInterval': 'Frame Interval',
+  'orderVideos.btnStartAnalyze': 'Scan & Analyze Video',
+  'orderVideos.analyzeFullVideoLabel': 'Scan full video duration ({duration})',
+  'orderVideos.analyzeStageDownloading': 'Step 1/4: Downloading YouTube segment (yt-dlp)...',
+  'orderVideos.analyzeStageExtracting': 'Step 2/4: Extracting frames with ffmpeg...',
+  'orderVideos.analyzeStageScanning': 'Step 3/4: AI Vision scanning for waybill codes ({done}/{total} frames)...',
+  'orderVideos.analyzeStageSaving': 'Step 4/4: Saving timestamps & computing Packing/Return ranges...',
+  'orderVideos.analyzeStageCompleted': 'Analysis complete — detected {count} waybill(s)!',
+  'orderVideos.analyzeStageFailed': 'Video analysis failed',
+  'orderVideos.toastAnalyzeStarted': 'Started video frame analysis job...',
+  'orderVideos.toastAnalyzeDone': 'Video scan complete — noted {count} waybill(s)!',
+  'orderVideos.customCutTitle': 'Cut & Download Custom Video Clip (MP4)',
+  'orderVideos.customCutDesc':
+    'Pick start and end timestamps (e.g. 01:00 → 02:00) to preview or cut & download an MP4 evidence clip.',
+  'orderVideos.cutInvalidRange': 'End timestamp must be greater than start timestamp',
+  'orderVideos.btnUploadCookiesFile': 'Upload cookies.txt',
+  'orderVideos.btnReplaceCookiesFile': 'Replace cookies.txt',
+  'orderVideos.privateCookiesUploadHint':
+    'Private videos require a cookies.txt file (Chrome/Edge on Windows lock direct cookie decryption). Open youtube.com → export using the extension and upload here:',
+  'orderVideos.toastCookiesUploaded':
+    'Uploaded YouTube cookies ({count} entries) — ready to scan & cut Private videos!',
 };
 
 /**
@@ -1109,7 +1135,7 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
   {
     match: /Phát hiện đăng nhập sai nhiều lần\. Phiên đăng nhập tạm khóa trong (\d+) phút.*/i,
     replace:
-    'Multiple failed sign-in attempts detected. Sign-in is temporarily locked for $1 minutes to prevent brute-force attacks.',
+      'Multiple failed sign-in attempts detected. Sign-in is temporarily locked for $1 minutes to prevent brute-force attacks.',
   },
   {
     match: /Bạn gửi quá nhiều yêu cầu trong thời gian ngắn\. Vui lòng thử lại sau (\d+) giây.*/i,
@@ -1223,6 +1249,31 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
   {
     match: /Định dạng thời điểm đóng gói không hợp lệ/i,
     replace: 'Invalid packing date/time format',
+  },
+  {
+    match: /Máy chủ chưa cài yt-dlp hoặc ffmpeg để quét khung hình video/i,
+    replace:
+      'Server is missing yt-dlp or ffmpeg for video scanning. Install via: winget install yt-dlp.yt-dlp Gyan.FFmpeg and restart the API.',
+  },
+  {
+    match: /Chưa cấu hình GEMINI_API_KEY trong apps\/api\/\.env/i,
+    replace:
+      'GEMINI_API_KEY is not configured in apps/api/.env for AI Vision waybill frame scanning.',
+  },
+  {
+    match: /Tệp cookies\.txt không đúng định dạng Netscape/i,
+    replace:
+      'Invalid cookies.txt format or missing youtube.com cookies. Open youtube.com and export using "Get cookies.txt LOCALLY".',
+  },
+  {
+    match: /Chrome\/Edge trên Windows khóa giải mã cookie trực tiếp/i,
+    replace:
+      'Chrome/Edge on Windows locks direct cookie decryption. Export youtube-cookies.txt via the "Get cookies.txt LOCALLY" extension while on youtube.com, save it to apps/api/youtube-cookies.txt, and set YOUTUBE_COOKIES_FILE="youtube-cookies.txt" in apps/api/.env.',
+  },
+  {
+    match: /Video đang ở chế độ Riêng tư \(Private\)\. Hãy cấu hình YOUTUBE_COOKIES/i,
+    replace:
+      'This video is Private. Set YOUTUBE_COOKIES_FILE="youtube-cookies.txt" in apps/api/.env so yt-dlp can access private streams.',
   },
   {
     match: /Không tìm thấy clip bằng chứng/i,

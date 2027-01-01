@@ -27,9 +27,12 @@
      3. **Đánh dấu & chỉnh sửa thủ công (`MANUAL`)**: Quản lý/Admin tự nhập hoặc điều chỉnh mốc `startSec` / `endSec` và có quyền ghi đè nhãn `PACKING` / `RETURN` khi cần.
    - **Tự động cắt khoảng clip theo mốc đơn kế tiếp**:
      - Khi đánh dấu các mã vận đơn trong cùng 1 livestream theo định dạng `MM:SS` / `HH:MM:SS`: ví dụ mã `XXXX` bắt đầu ở `01:00`, mã mới xuất hiện ở `02:00` → hệ thống tự động tính đoạn clip gói hàng của `XXXX` là **`01:00 → 02:00`** (hỗ trợ cắt & tải file MP4 bằng 1 cú bấm qua `yt-dlp` + `ffmpeg`).
-   - **Đồng bộ đầy đủ & Popup xem nhanh Livestream**:
+   - **Đồng bộ đầy đủ & Popup Quét AI + Cắt Tải Livestream**:
      - Đồng bộ phân trang toàn bộ sự kiện phát trực tiếp (bao gồm cả video `Riêng tư / Private` quay từ thiết bị di động qua Uploads Playlist + `liveStreamingDetails` + `liveBroadcasts`).
-     - Bấm vào bất kỳ dòng livestream nào sẽ mở **Popup Xem & Đánh Dấu Nhanh** kèm link `https://youtube.com/live/{id}`, nút copy link, danh sách mã đơn trong video và nút **Cắt & Tải MP4**.
+     - Bấm vào bất kỳ dòng livestream nào sẽ mở **Popup Xem, Quét AI & Cắt Clip** gồm:
+       1. Trình phát YouTube nhúng + đường dẫn `https://youtube.com/live/{id}` + nút Copy link / Mở YouTube.
+       2. **Quét & Phân tích Video tự động (`yt-dlp` + `ffmpeg` + AI Vision `GEMINI_API_KEY` / `zbarimg`)**: chọn khoảng phút quét (`00:00 → 05:00` hoặc toàn bộ video) và tần suất khung hình (`3s / 5s / 10s / 15s`), theo dõi thanh tiến độ realtime, tự note toàn bộ mốc mã vận đơn phát hiện được và tự tính đoạn đến đơn kế tiếp (`01:00 → 02:00`).
+       3. **Cắt & Tải đoạn tùy chọn (MP4)** và nút **Cắt & Tải MP4** ngay trên từng mã vận đơn.
 3. **Tính năng Cắt ghép & Xem video bằng chứng**:
    - Xem trực tiếp từng đoạn `[startSec → endSec]` hoặc **ghép phát liên tiếp nhiều đoạn (`Video Gói (A)` → `Video Trả (B)`)** ngay trên trình phát YouTube nhúng trong Dashboard.
    - Cho phép chỉnh điểm bắt đầu/kết thúc, lưu lại thành **Clip Bằng Chứng** (`SINGLE` hoặc `STITCHED`).
@@ -55,8 +58,8 @@
      - Mỗi đơn hiển thị rõ danh sách mốc thời gian `A` (`PACKING`), `B` (`RETURN`), nguồn nhận diện và nút bấm mở nhanh **Trình phát & Cắt ghép Video**.
      - Phân trang chuẩn (`Tổng số hàng: N | < 1 > | 10/Trang, 20/Trang, 50/Trang`).
    - **Tab 2 — Video YouTube Live (`Live Videos`)**:
-     - Danh sách livestream đã đồng bộ (Thumbnail, tiêu đề, ngày quay, thời lượng, chế độ `UNLISTED`/`PUBLIC`, số đơn đã nhận diện, trạng thái OCR).
-     - Nút **Quét OCR/Barcode**, **Chấm mốc mã vạch** và **Xem video**.
+     - Danh sách livestream đã đồng bộ (Thumbnail, tiêu đề, ngày quay, thời lượng, chế độ `PRIVATE`/`UNLISTED`/`PUBLIC`, số đơn đã nhận diện, trạng thái OCR).
+     - Click vào dòng/nút mở **Popup Video (`VideoDetailPopupModal`)**: trình phát YouTube nhúng + đường dẫn trực tiếp, **Quét & Phân tích khung hình AI Vision** (tự note mốc thời gian & cắt đến đơn kế tiếp), nút **Nạp file `cookies.txt` 1 chạm** cho video Riêng tư (không cần sửa `.env`/restart), thanh **Cắt & Tải clip MP4 tùy chọn**, đánh dấu nhanh và danh sách mốc mã vận đơn trong video.
    - **Tab 3 — Kho Clip Cắt Ghép (`Saved Clips`)**:
      - Danh sách các đoạn cắt đơn (`SINGLE`) và video ghép đối chiếu (`STITCHED: Gói + Trả`).
      - Nút **Phát ghép ngay**, **Xuất MP4 (`ffmpeg`)**, **Tải MP4** (khi đã xuất xong) và **Xóa**.

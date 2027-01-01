@@ -27,6 +27,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import {
   AddManualVideoDto,
   AnalyticsQueryDto,
+  AnalyzeVideoDto,
   BarcodeScanDto,
   BulkMatchOrdersByTimeDto,
   CreateClipDto,
@@ -35,6 +36,7 @@ import {
   OrderVideoOrdersQueryDto,
   SyncYouTubeDto,
   UpdateOccurrenceDto,
+  UploadYouTubeCookiesDto,
   VideosListQueryDto,
 } from './dto/order-videos.dto';
 import { OrderVideosService } from './order-videos.service';
@@ -122,6 +124,28 @@ export class OrderVideosController {
     return this.orderVideosService.addManualVideo(dto, user);
   }
 
+  @Get('system-capabilities')
+  @ApiOperation({
+    summary:
+      'Kiểm tra trạng thái công cụ phân tích & cắt video trên máy chủ (yt-dlp, ffmpeg, Gemini Vision, cookies)',
+  })
+  getSystemCapabilities(@CurrentUser() user: AuthenticatedUser) {
+    return this.orderVideosService.getSystemCapabilities(user);
+  }
+
+  @Post('youtube/cookies')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Nạp tệp youtube-cookies.txt (Netscape) trực tiếp từ Dashboard để quét & cắt video Riêng tư không cần sửa .env',
+  })
+  uploadYouTubeCookies(
+    @Body() dto: UploadYouTubeCookiesDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.orderVideosService.uploadYouTubeCookies(dto, user);
+  }
+
   @Get('videos/:id/occurrences')
   @ApiOperation({
     summary: 'Lấy toàn bộ mốc mã vận đơn đã đánh dấu theo trình tự trong 1 video livestream',
@@ -131,6 +155,31 @@ export class OrderVideosController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.orderVideosService.listVideoOccurrences(id, user);
+  }
+
+  @Post('videos/:id/analyze')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Quét phân tích khung hình video thật bằng yt-dlp + ffmpeg + AI Vision để tự động phát hiện mã vận đơn & note mốc thời gian',
+  })
+  startVideoAnalysis(
+    @Param('id') id: string,
+    @Body() dto: AnalyzeVideoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.orderVideosService.startVideoAnalysis(id, dto, user);
+  }
+
+  @Get('videos/:id/analyze-status')
+  @ApiOperation({
+    summary: 'Lấy tiến trình quét phân tích khung hình đang chạy của 1 video',
+  })
+  getVideoAnalysisStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.orderVideosService.getVideoAnalysisStatus(id, user);
   }
 
   @Post('videos/:id/scan-ocr')

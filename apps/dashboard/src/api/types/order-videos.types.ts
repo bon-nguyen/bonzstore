@@ -155,6 +155,41 @@ export interface BarcodeScanPayload {
   note?: string;
 }
 
+export interface VideoAnalyzerCapabilities {
+  ytDlpInstalled: boolean;
+  ffmpegInstalled: boolean;
+  zbarInstalled: boolean;
+  geminiConfigured: boolean;
+  cookiesConfigured: boolean;
+  cookiesSource?: 'FILE' | 'BROWSER' | 'NONE';
+  geminiModel: string;
+}
+
+export type VideoAnalysisStage =
+  | 'IDLE'
+  | 'DOWNLOADING'
+  | 'EXTRACTING_FRAMES'
+  | 'ANALYZING_FRAMES'
+  | 'SAVING'
+  | 'COMPLETED'
+  | 'FAILED';
+
+export interface VideoAnalysisJobStatus {
+  jobId: string;
+  videoId: string;
+  stage: VideoAnalysisStage;
+  progressPercent: number;
+  startSec: number;
+  endSec: number;
+  intervalSec: number;
+  framesTotal: number;
+  framesProcessed: number;
+  detectedCount: number;
+  error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
 export interface CreateClipPayload {
   title: string;
   orderCode: string;

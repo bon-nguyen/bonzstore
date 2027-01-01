@@ -13,9 +13,12 @@ import { useI18n } from '../../i18n/I18nContext';
 const KEYS = {
   all: ['order-videos'] as const,
   youtubeStatus: ['order-videos', 'youtube-status'] as const,
+  capabilities: ['order-videos', 'capabilities'] as const,
   videos: (params?: unknown) => ['order-videos', 'videos', params] as const,
   videoOccurrences: (videoId?: string) =>
     ['order-videos', 'video-occurrences', videoId] as const,
+  analyzeStatus: (videoId?: string) =>
+    ['order-videos', 'analyze-status', videoId] as const,
   orders: (params?: unknown) => ['order-videos', 'orders', params] as const,
   clips: ['order-videos', 'clips'] as const,
   analytics: (days: number) => ['order-videos', 'analytics', days] as const,
@@ -44,6 +47,74 @@ export function useVideoOccurrences(videoId?: string) {
     queryKey: KEYS.videoOccurrences(videoId),
     queryFn: () => orderVideosApi.getVideoOccurrences(videoId as string),
     enabled: Boolean(videoId),
+  });
+}
+
+export function useVideoAnalyzerCapabilities(enabled = true) {
+  return useQuery({
+    queryKey: KEYS.capabilities,
+    queryFn: () => orderVideosApi.getSystemCapabilities(),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useVideoAnalysisStatus(videoId?: string) {
+  return useQuery({
+    queryKey: KEYS.analyzeStatus(videoId),
+    queryFn: () => orderVideosApi.getVideoAnalysisStatus(videoId as string),
+    enabled: Boolean(videoId),
+    refetchInterval: (query) => {
+      const stage = query.state.data?.stage;
+      if (
+        stage === 'DOWNLOADING' ||
+        stage === 'EXTRACTING_FRAMES' ||
+        stage === 'ANALYZING_FRAMES' ||
+        stage === 'SAVING'
+      ) {
+        return 2000;
+      }
+      return false;
+    },
+  });
+}
+
+export function useStartVideoAnalysis() {
+  const qc = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: ({
+      videoId,
+      payload,
+    }: {
+      videoId: string;
+      payload: {
+        startSec?: number;
+        endSec?: number;
+        fullVideo?: boolean;
+        intervalSec?: number;
+      };
+    }) => orderVideosApi.startVideoAnalysis(videoId, payload),
+    onSuccess: (job) => {
+      void qc.invalidateQueries({ queryKey: KEYS.analyzeStatus(job.videoId) });
+      toast.success(t('orderVideos.toastAnalyzeStarted'));
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+}
+
+export function useUploadYouTubeCookies() {
+  const qc = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: (content: string) => orderVideosApi.uploadYouTubeCookies(content),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: KEYS.capabilities });
+      toast.success(
+        t('orderVideos.toastCookiesUploaded', { count: res.cookieLinesCount }),
+      );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
   });
 }
 
