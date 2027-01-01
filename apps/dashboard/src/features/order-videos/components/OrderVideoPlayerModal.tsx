@@ -15,6 +15,7 @@ import {
 } from '../../../components/ui/dialog';
 import { FormField } from '../../../components/ui/form-field';
 import { Input } from '../../../components/ui/input';
+import { TimeDurationInput } from '../../../components/ui/rhf-fields';
 import { cn } from '../../../lib/utils';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -243,33 +244,30 @@ export function OrderVideoPlayerModal({
                       {!session?.readOnly ? (
                         <div className="grid grid-cols-2 gap-2">
                           <FormField
-                            label={t('orderVideos.fieldStartSec')}
+                            label={t('orderVideos.analyzeFrom')}
                             htmlFor={`seg-start-${idx}`}
                           >
-                            <Input
+                            <TimeDurationInput
                               id={`seg-start-${idx}`}
-                              type="number"
-                              min={0}
                               value={seg.startSec}
-                              onChange={(e) =>
-                                updateSegmentRange(idx, 'startSec', e.target.value)
+                              onChange={(sec) =>
+                                updateSegmentRange(idx, 'startSec', String(sec))
                               }
-                              className="h-8 font-mono text-xs"
+                              inputClassName="h-8 text-xs"
                             />
                           </FormField>
                           <FormField
-                            label={t('orderVideos.fieldEndSec')}
+                            label={t('orderVideos.analyzeTo')}
                             htmlFor={`seg-end-${idx}`}
                           >
-                            <Input
+                            <TimeDurationInput
                               id={`seg-end-${idx}`}
-                              type="number"
-                              min={1}
                               value={seg.endSec}
-                              onChange={(e) =>
-                                updateSegmentRange(idx, 'endSec', e.target.value)
+                              minSeconds={1}
+                              onChange={(sec) =>
+                                updateSegmentRange(idx, 'endSec', String(sec))
                               }
-                              className="h-8 font-mono text-xs"
+                              inputClassName="h-8 text-xs"
                             />
                           </FormField>
                         </div>

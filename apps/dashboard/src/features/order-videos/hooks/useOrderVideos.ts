@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/I18nContext';
 
 const KEYS = {
   all: ['order-videos'] as const,
+  notifications: ['notifications'] as const,
   youtubeStatus: ['order-videos', 'youtube-status'] as const,
   capabilities: ['order-videos', 'capabilities'] as const,
   videos: (params?: unknown) => ['order-videos', 'videos', params] as const,
@@ -93,11 +94,58 @@ export function useStartVideoAnalysis() {
         endSec?: number;
         fullVideo?: boolean;
         intervalSec?: number;
+        platformFilter?: 'ALL' | 'TIKTOK_SHOP' | 'SHOPEE' | 'LOCAL';
       };
     }) => orderVideosApi.startVideoAnalysis(videoId, payload),
     onSuccess: (job) => {
       void qc.invalidateQueries({ queryKey: KEYS.analyzeStatus(job.videoId) });
       toast.success(t('orderVideos.toastAnalyzeStarted'));
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+}
+
+export function useSearchOrderInVideo() {
+  const qc = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: ({
+      videoId,
+      payload,
+    }: {
+      videoId: string;
+      payload: {
+        query: string;
+        startSec?: number;
+        endSec?: number;
+        fullVideo?: boolean;
+        intervalSec?: number;
+        stopOnFirstMatch?: boolean;
+        platformFilter?: 'ALL' | 'TIKTOK_SHOP' | 'SHOPEE' | 'LOCAL';
+      };
+    }) => orderVideosApi.searchOrderInVideo(videoId, payload),
+    onSuccess: (job) => {
+      void qc.invalidateQueries({ queryKey: KEYS.analyzeStatus(job.videoId) });
+      toast.success(
+        t('orderVideos.toastOrderSearchStarted', {
+          query: job.targetQuery || '',
+        }),
+      );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+}
+
+export function useCancelVideoAnalysis() {
+  const qc = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: (videoId: string) => orderVideosApi.cancelVideoAnalysis(videoId),
+    onSuccess: (res, videoId) => {
+      void qc.invalidateQueries({ queryKey: KEYS.analyzeStatus(videoId) });
+      if (res.cancelled) {
+        toast.info(t('orderVideos.toastAnalyzeCancelled'));
+      }
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -110,6 +158,7 @@ export function useUploadYouTubeCookies() {
     mutationFn: (content: string) => orderVideosApi.uploadYouTubeCookies(content),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: KEYS.capabilities });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(
         t('orderVideos.toastCookiesUploaded', { count: res.cookieLinesCount }),
       );
@@ -160,6 +209,7 @@ export function useSyncYouTubeVideos() {
       orderVideosApi.syncYouTube(fullSync ?? true),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(
         t('orderVideos.toastSynced', {
           count: res.syncedCount,
@@ -179,6 +229,7 @@ export function useAddManualVideo() {
       orderVideosApi.addManualVideo(payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastVideoAdded'));
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -192,6 +243,7 @@ export function useRunOcrScan() {
     mutationFn: (videoId: string) => orderVideosApi.runOcrScan(videoId),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       if (res.detectedCount > 0) {
         toast.success(
           t('orderVideos.toastOcrDone', { count: res.detectedCount }),
@@ -212,6 +264,7 @@ export function useRecordBarcodeScan() {
       orderVideosApi.recordBarcodeScan(payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastOccurrenceSaved'));
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -230,6 +283,7 @@ export function useMatchOrderByTime() {
     }) => orderVideosApi.matchOrderByTime(payload),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(
         t('orderVideos.toastMatchTimeSuccess', { video: res.video.title }),
       );
@@ -252,6 +306,7 @@ export function useBulkMatchOrdersByTime() {
     }) => orderVideosApi.bulkMatchOrdersByTime(payload),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(
         t('orderVideos.toastBulkMatchSuccess', {
           matched: res.matchedCount,
@@ -270,6 +325,7 @@ export function useDeleteOccurrence() {
     mutationFn: (id: string) => orderVideosApi.deleteOccurrence(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastOccurrenceDeleted'));
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -284,6 +340,7 @@ export function useCreateOrderVideoClip() {
       orderVideosApi.createClip(payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastClipSaved'));
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -296,11 +353,17 @@ export function useQuickExportClipMp4() {
   return useMutation({
     mutationFn: (payload: CreateClipPayload) =>
       orderVideosApi.quickExportClip(payload),
-    onSuccess: () => {
+    onMutate: () => ({
+      toastId: toast.loading(t('orderVideos.toastExportingClip')),
+    }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastExportSuccess'));
     },
-    onError: (err) => {
+    onError: (err, _vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
       void qc.invalidateQueries({ queryKey: KEYS.clips });
       toast.error(getErrorMessage(err));
     },
@@ -312,11 +375,17 @@ export function useExportClipMp4() {
   const { t } = useI18n();
   return useMutation({
     mutationFn: (clipId: string) => orderVideosApi.exportClipMp4(clipId),
-    onSuccess: () => {
+    onMutate: () => ({
+      toastId: toast.loading(t('orderVideos.toastExportingClip')),
+    }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
       void qc.invalidateQueries({ queryKey: KEYS.clips });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastExportSuccess'));
     },
-    onError: (err) => {
+    onError: (err, _vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
       void qc.invalidateQueries({ queryKey: KEYS.clips });
       toast.error(getErrorMessage(err));
     },
@@ -330,6 +399,7 @@ export function useDeleteOrderVideoClip() {
     mutationFn: (clipId: string) => orderVideosApi.deleteClip(clipId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.all });
+      void qc.invalidateQueries({ queryKey: KEYS.notifications });
       toast.success(t('orderVideos.toastClipDeleted'));
     },
     onError: (err) => toast.error(getErrorMessage(err)),

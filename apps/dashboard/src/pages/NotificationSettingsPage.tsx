@@ -18,6 +18,7 @@ import {
   Tags,
   Trash2,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -95,6 +96,12 @@ const MODULE_ROWS: Array<{
     labelKey: 'notifications.moduleRoles',
     descKey: 'notifications.moduleRolesDesc',
     icon: KeyRound,
+  },
+  {
+    module: 'ORDER_VIDEOS',
+    labelKey: 'notifications.moduleOrderVideos',
+    descKey: 'notifications.moduleOrderVideosDesc',
+    icon: Video,
   },
 ];
 

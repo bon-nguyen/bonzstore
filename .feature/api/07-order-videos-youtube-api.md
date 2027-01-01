@@ -41,8 +41,10 @@ Mỗi khi thêm, sửa hoặc xóa một `occurrence` cho mã đơn `orderCode`:
 | `GET` | `/api/order-videos/system-capabilities` | Admin / Manager | Kiểm tra trạng thái sẵn sàng của `yt-dlp`, `ffmpeg`, `GEMINI_API_KEY`, `zbarimg`, `cookies` (`FILE`/`BROWSER`/`NONE`) trên máy chủ |
 | `POST` | `/api/order-videos/youtube/cookies` | Admin / Manager | Nạp tệp `youtube-cookies.txt` (Netscape) trực tiếp từ Dashboard vào `apps/api/youtube-cookies.txt` (đã gitignore) để quét & cắt video `PRIVATE` không cần sửa `.env` hay restart server |
 | `GET` | `/api/order-videos/videos/:id/occurrences` | Admin / Manager | Lấy danh sách mã vận đơn đã đánh dấu theo trình tự thời gian trong 1 video (hiển thị trong Popup) |
-| `POST` | `/api/order-videos/videos/:id/analyze` | Admin / Manager | Khởi chạy tác vụ bất đồng bộ quét khung hình video thật (`yt-dlp` + `ffmpeg` + Gemini Vision / `zbarimg`) phát hiện mã vận đơn & tự note mốc thời gian |
-| `GET` | `/api/order-videos/videos/:id/analyze-status` | Admin / Manager | Theo dõi tiến độ `%`, số khung hình đã quét và số mã vận đơn phát hiện được |
+| `POST` | `/api/order-videos/videos/:id/analyze` | Admin / Manager | Khởi chạy tác vụ bất đồng bộ quét khung hình video thật theo **quy trình nhận diện 2 bước** (`Bước 1: Nhận bill` → `Bước 2: Dán bill lên Box/Bao bì = xác nhận thao tác cuối`), tự chốt mốc `startSec → endSec` & lưu metadata `billReceivedSec`, `billPastedSec`, `twoStepConfirmed`, `packageType` |
+| `POST` | `/api/order-videos/videos/:id/search-order` | Admin / Manager | Tìm kiếm đơn hàng cụ thể (mã vận đơn, 4-6 số cuối hoặc từ khóa) bên trong 1 video bằng AI Vision 2 bước, trả kèm **ảnh chụp khung hình B1 (Nhận bill) & B2 (Dán lên Box/Bao bì)**, chờ xác nhận thao tác cuối trước khi dừng sớm |
+| `POST` | `/api/order-videos/videos/:id/analyze-cancel` | Admin / Manager | Hủy tác vụ quét hoặc tìm đơn đang chạy của video |
+| `GET` | `/api/order-videos/videos/:id/analyze-status` | Admin / Manager | Theo dõi tiến độ `%`, số khung hình đã quét, kết quả khớp mục tiêu kèm ảnh chụp khung hình |
 | `POST` | `/api/order-videos/videos` | Admin / Manager | Thêm thủ công một video YouTube bằng URL hoặc Video ID |
 | `POST` | `/api/order-videos/videos/:id/scan-ocr` | Admin / Manager | Chạy nhận diện mã đơn OCR/Barcode trên video và tự động phân loại Gói/Trả |
 | `GET` | `/api/order-videos/orders` | Admin / Manager | Tra cứu mã đơn hàng (gom nhóm theo mã đơn, tự tính khoảng `startSec → endSec` theo mốc đơn kế tiếp, kèm phân trang) |

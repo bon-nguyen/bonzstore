@@ -34,6 +34,7 @@ import {
   CreateOccurrenceDto,
   MatchOrderByTimeDto,
   OrderVideoOrdersQueryDto,
+  SearchOrderInVideoDto,
   SyncYouTubeDto,
   UpdateOccurrenceDto,
   UploadYouTubeCookiesDto,
@@ -169,6 +170,32 @@ export class OrderVideosController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.orderVideosService.startVideoAnalysis(id, dto, user);
+  }
+
+  @Post('videos/:id/search-order')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Tìm kiếm mã đơn hàng / mã vận đơn cụ thể bên trong video bằng AI Vision (có ảnh chụp khung hình & tự cắt đến đơn kế tiếp)',
+  })
+  startOrderSearchInVideo(
+    @Param('id') id: string,
+    @Body() dto: SearchOrderInVideoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.orderVideosService.startOrderSearchInVideo(id, dto, user);
+  }
+
+  @Post('videos/:id/analyze-cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Hủy tác vụ quét/tìm đơn hàng đang chạy của video',
+  })
+  cancelVideoAnalysis(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.orderVideosService.cancelVideoAnalysis(id, user);
   }
 
   @Get('videos/:id/analyze-status')

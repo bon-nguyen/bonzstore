@@ -1,5 +1,6 @@
 import { ScanBarcode } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import type {
   OrderLiveVideoItem,
   OrderVideoPlatform,
@@ -15,13 +16,18 @@ import {
 } from '../../../components/ui/dialog';
 import { FormField } from '../../../components/ui/form-field';
 import { Input } from '../../../components/ui/input';
+import { RHFTimeDurationInput } from '../../../components/ui/rhf-fields';
 import { Select } from '../../../components/ui/select';
 import { useI18n } from '../../i18n/I18nContext';
 import { useRecordBarcodeScan } from '../hooks/useOrderVideos';
-import {
-  formatSecondsClock,
-  parseFlexibleTimeToSeconds,
-} from '../utils/timeFormat';
+
+interface BarcodeScanFormValues {
+  orderCode: string;
+  platform: OrderVideoPlatform;
+  videoId: string;
+  timestampSec: number;
+  note: string;
+}
 
 interface BarcodeScanDialogProps {
   open: boolean;
@@ -41,41 +47,46 @@ export function BarcodeScanDialog({
   const { t } = useI18n();
   const recordScan = useRecordBarcodeScan();
 
-  const [orderCode, setOrderCode] = useState('');
-  const [platform, setPlatform] = useState<OrderVideoPlatform>('TIKTOK_SHOP');
-  const [videoId, setVideoId] = useState(defaultVideoId || videos[0]?.id || '');
-  const [timeClockInput, setTimeClockInput] = useState('01:00');
-  const [note, setNote] = useState('');
+  const form = useForm<BarcodeScanFormValues>({
+    defaultValues: {
+      orderCode: '',
+      platform: 'TIKTOK_SHOP',
+      videoId: defaultVideoId || videos[0]?.id || '',
+      timestampSec: 60,
+      note: '',
+    },
+  });
+
+  const selectedVideoId = form.watch('videoId');
+  const selectedVideo = videos.find((v) => v.id === selectedVideoId);
 
   useEffect(() => {
     if (open && defaultOrderCode) {
-      setOrderCode(defaultOrderCode.trim().toUpperCase());
+      form.setValue('orderCode', defaultOrderCode.trim().toUpperCase());
     }
-  }, [open, defaultOrderCode]);
+  }, [open, defaultOrderCode, form]);
 
   useEffect(() => {
     if (defaultVideoId) {
-      setVideoId(defaultVideoId);
-    } else if (!videoId && videos.length > 0) {
-      setVideoId(videos[0].id);
+      form.setValue('videoId', defaultVideoId);
+    } else if (!selectedVideoId && videos.length > 0) {
+      form.setValue('videoId', videos[0].id);
     }
-  }, [defaultVideoId, videos, videoId]);
+  }, [defaultVideoId, videos, selectedVideoId, form]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!orderCode.trim() || !videoId) return;
-    const parsedSec = parseFlexibleTimeToSeconds(timeClockInput);
+  const handleSubmit = form.handleSubmit(async (values) => {
+    if (!values.orderCode.trim() || !values.videoId) return;
     await recordScan.mutateAsync({
-      orderCode: orderCode.trim().toUpperCase(),
-      platform,
-      videoId,
-      timestampSec: parsedSec,
-      note: note.trim(),
+      orderCode: values.orderCode.trim().toUpperCase(),
+      platform: values.platform,
+      videoId: values.videoId,
+      timestampSec: values.timestampSec,
+      note: values.note.trim(),
     });
-    setOrderCode('');
-    setNote('');
+    form.setValue('orderCode', '');
+    form.setValue('note', '');
     onOpenChange(false);
-  };
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,89 +102,110 @@ export function BarcodeScanDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FormField
-            label={t('orderVideos.fieldOrderCode')}
-            htmlFor="barcode-order-code"
-            description={t('orderVideos.fieldOrderCodeHint')}
-            required
-          >
-            <Input
-              id="barcode-order-code"
-              autoFocus
-              value={orderCode}
-              onChange={(e) => setOrderCode(e.target.value.toUpperCase())}
-              placeholder="TT579482019384 / SPXVN0492..."
-              className="font-mono uppercase"
-              required
-            />
-          </FormField>
+          <Controller
+            control={form.control}
+            name="orderCode"
+            render={({ field }) => (
+              <FormField
+                label={t('orderVideos.fieldOrderCode')}
+                htmlFor="barcode-order-code"
+                description={t('orderVideos.fieldOrderCodeHint')}
+                required
+              >
+                <Input
+                  id="barcode-order-code"
+                  autoFocus
+                  value={field.value}
+                  onChange={(e) =>
+                    field.onChange(e.target.value.toUpperCase())
+                  }
+                  placeholder="TT579482019384 / SPXVN0492..."
+                  className="font-mono uppercase"
+                  required
+                />
+              </FormField>
+            )}
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField
-              label={t('orderVideos.fieldPlatform')}
-              htmlFor="barcode-platform"
-              required
-            >
-              <Select
-                id="barcode-platform"
-                value={platform}
-                onChange={(e) =>
-                  setPlatform(e.target.value as OrderVideoPlatform)
-                }
-                options={[
-                  { value: 'TIKTOK_SHOP', label: 'TikTok Shop' },
-                  { value: 'SHOPEE', label: 'Shopee' },
-                  { value: 'LOCAL', label: t('orderVideos.platformLocal') },
-                ]}
-              />
-            </FormField>
+            <Controller
+              control={form.control}
+              name="platform"
+              render={({ field }) => (
+                <FormField
+                  label={t('orderVideos.fieldPlatform')}
+                  htmlFor="barcode-platform"
+                  required
+                >
+                  <Select
+                    id="barcode-platform"
+                    value={field.value}
+                    onChange={(e) =>
+                      field.onChange(e.target.value as OrderVideoPlatform)
+                    }
+                    options={[
+                      { value: 'TIKTOK_SHOP', label: 'TikTok Shop' },
+                      { value: 'SHOPEE', label: 'Shopee' },
+                      { value: 'LOCAL', label: t('orderVideos.platformLocal') },
+                    ]}
+                  />
+                </FormField>
+              )}
+            />
 
-            <FormField
+            <RHFTimeDurationInput
+              control={form.control}
+              name="timestampSec"
+              id="barcode-timestamp"
               label={t('orderVideos.fieldTimeClock')}
-              htmlFor="barcode-timestamp"
-              description={`= ${formatSecondsClock(parseFlexibleTimeToSeconds(timeClockInput))} (${parseFlexibleTimeToSeconds(timeClockInput)}s)`}
+              maxSeconds={selectedVideo?.durationSeconds || undefined}
               required
-            >
-              <Input
-                id="barcode-timestamp"
-                type="text"
-                value={timeClockInput}
-                onChange={(e) => setTimeClockInput(e.target.value)}
-                placeholder="01:00 / 1:38:31 / 60"
-                className="font-mono"
-                required
-              />
-            </FormField>
+            />
           </div>
 
-          <FormField
-            label={t('orderVideos.fieldSelectVideo')}
-            htmlFor="barcode-video"
-            required
-          >
-            <Select
-              id="barcode-video"
-              value={videoId}
-              onChange={(e) => setVideoId(e.target.value)}
-              options={
-                videos.length > 0
-                  ? videos.map((v) => ({
-                      value: v.id,
-                      label: v.title,
-                    }))
-                  : [{ value: '', label: t('orderVideos.noVideoAvailable') }]
-              }
-            />
-          </FormField>
+          <Controller
+            control={form.control}
+            name="videoId"
+            render={({ field }) => (
+              <FormField
+                label={t('orderVideos.fieldSelectVideo')}
+                htmlFor="barcode-video"
+                required
+              >
+                <Select
+                  id="barcode-video"
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  options={
+                    videos.length > 0
+                      ? videos.map((v) => ({
+                          value: v.id,
+                          label: v.title,
+                        }))
+                      : [{ value: '', label: t('orderVideos.noVideoAvailable') }]
+                  }
+                />
+              </FormField>
+            )}
+          />
 
-          <FormField label={t('orderVideos.fieldNote')} htmlFor="barcode-note">
-            <Input
-              id="barcode-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t('orderVideos.fieldNotePlaceholder')}
-            />
-          </FormField>
+          <Controller
+            control={form.control}
+            name="note"
+            render={({ field }) => (
+              <FormField
+                label={t('orderVideos.fieldNote')}
+                htmlFor="barcode-note"
+              >
+                <Input
+                  id="barcode-note"
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  placeholder={t('orderVideos.fieldNotePlaceholder')}
+                />
+              </FormField>
+            )}
+          />
 
           <DialogFooter>
             <Button
@@ -185,8 +217,8 @@ export function BarcodeScanDialog({
             </Button>
             <Button
               type="submit"
-              disabled={videos.length === 0 || !videoId}
               isLoading={recordScan.isPending}
+              disabled={videos.length === 0}
             >
               {t('orderVideos.btnSaveTimestamp')}
             </Button>
@@ -196,4 +228,3 @@ export function BarcodeScanDialog({
     </Dialog>
   );
 }
-

@@ -47,6 +47,16 @@ export const en: Record<keyof typeof vi, string> = {
   'common.cancel': 'Cancel',
   'common.add': 'Add',
   'common.edit': 'Edit',
+  'common.timePickerOpen': 'Open time picker',
+  'common.timePickerTitle': 'Select Timestamp',
+  'common.timePickerStart': 'Start',
+  'common.timePickerEnd': 'End',
+  'common.timeHours': 'Hours',
+  'common.timeMinutes': 'Minutes',
+  'common.timeSeconds': 'Seconds',
+  'common.timeQuickAdjust': 'Quick adjust',
+  'common.timeKeyboardHint':
+    'Tip: Type flexibly (e.g. 1:30, 1.30, 90) or press ↑ / ↓ keys (±1s, hold Shift ±10s).',
   'nav.logistics': 'Logistics Units',
   'nav.orderVideos': 'Order Videos (Live)',
   'nav.cashbook': 'Cashbook Ledger',
@@ -382,6 +392,7 @@ export const en: Record<keyof typeof vi, string> = {
   'notifications.moduleTags': 'Product Tags',
   'notifications.moduleUsers': 'Users & Staff',
   'notifications.moduleRoles': 'RBAC Roles',
+  'notifications.moduleOrderVideos': 'Order Videos (Live)',
   'notifications.moduleProductsDesc':
     'Notify when creating new products, updating SKU stock/prices, or deleting products',
   'notifications.moduleCategoriesDesc':
@@ -392,6 +403,8 @@ export const en: Record<keyof typeof vi, string> = {
     'Notify when creating staff accounts, locking/unlocking, or resetting security passwords',
   'notifications.moduleRolesDesc':
     'Notify when creating new roles or updating the RBAC permission matrix',
+  'notifications.moduleOrderVideosDesc':
+    'Notify when syncing YouTube livestreams, completing 2-step AI scans, marking orders, or exporting MP4 clips',
   'notifications.pageSubtitle':
     'Notification Center & System Event Preferences',
   'notifications.pageTitle': 'Admin Notification Management & Settings',
@@ -1032,6 +1045,48 @@ export const en: Record<keyof typeof vi, string> = {
     'Private videos require a cookies.txt file (Chrome/Edge on Windows lock direct cookie decryption). Open youtube.com → export using the extension and upload here:',
   'orderVideos.toastCookiesUploaded':
     'Uploaded YouTube cookies ({count} entries) — ready to scan & cut Private videos!',
+  'orderVideos.searchInVideoTitle': 'Search for an Order Inside This Video',
+  'orderVideos.searchInVideoDesc':
+    'Enter a full waybill/order code, last 4-6 digits, or product keyword. Searches indexed timestamps instantly or uses AI Vision to locate the exact packing frame & cut MP4.',
+  'orderVideos.searchInVideoPlaceholder':
+    'e.g. SPXVN059218492, TT5794..., last digits (8492), or product keyword...',
+  'orderVideos.btnSearchInVideoAi': 'AI Search',
+  'orderVideos.btnCancelAnalyze': 'Cancel',
+  'orderVideos.searchStopOnFirst': 'Stop early on first match (faster)',
+  'orderVideos.searchFullVideoLabel': 'Search full video ({duration})',
+  'orderVideos.searchInstantMatchesTitle': 'Instant matches in saved timestamps ({count}):',
+  'orderVideos.searchAiResultsTitle': 'AI Search matches for "{query}" ({count} found):',
+  'orderVideos.searchAiNoMatch':
+    'No frame matched "{query}" in the scanned range ({frames} frames). Try 3s/frame interval, enable full video search, or double-check the order code.',
+  'orderVideos.toastOrderSearchStarted': 'Searching video with AI for "{query}"...',
+  'orderVideos.toastOrderSearchFound':
+    'Found {count} match(es) for "{query}" — jumped player to exact timestamp!',
+  'orderVideos.toastOrderSearchNotFound':
+    'Scan completed — no frame matched "{query}" in the selected range.',
+  'orderVideos.searchStageScanningTarget':
+    'Step 3/4: AI Vision searching for "{query}" ({done}/{total} frames)...',
+  'orderVideos.privateCookiesIncognitoTip':
+    'Tip: Export cookies.txt from an Incognito window and CLOSE that window immediately so YouTube does not rotate and invalidate the cookies.',
+  'orderVideos.clipDurationBadge': 'Clip length: {duration}',
+  'orderVideos.twoStepRuleStep1': 'Step 1: Receive bill (start timestamp)',
+  'orderVideos.twoStepRuleStep2':
+    'Step 2: Paste bill onto Box / Package (confirm final action)',
+  'orderVideos.twoStepSnap1': 'Step 1: Bill',
+  'orderVideos.twoStepSnap2': 'Step 2: Pasted on Box/Bag',
+  'orderVideos.twoStepConfirmedBadge': 'Step 2: Pasted on Box/Bag ({time})',
+  'orderVideos.twoStepFallbackBadge': 'Clipped at next order',
+  'orderVideos.toastAnalyzeDoneTwoStep':
+    '2-Step AI scan complete — detected {count} waybill(s) ({confirmed} confirmed Step 2 pasted on Box/Bag)!',
+  'orderVideos.toastAnalyzeCancelled': 'Cancelled video scan/search job.',
+  'orderVideos.toastExportingClip':
+    'Cutting & exporting MP4 evidence clip from YouTube...',
+  'orderVideos.toastDownloadStarted': 'Downloading MP4 file: {file}',
+  'orderVideos.toastSeekRange': 'Jumped player to {from} → {to}{code}',
+  'orderVideos.toastSeekPoint': 'Jumped player to {at}',
+  'orderVideos.platformFilterAll': 'All Platforms',
+  'orderVideos.disabledBadge': 'Disabled',
+  'orderVideos.manualMarkingDisabledHint':
+    'Manual timestamp marking / barcode scan is currently disabled — use 2-step AI Order Search with the Platform filter above for faster lookup.',
 };
 
 /**
@@ -1135,7 +1190,7 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
   {
     match: /Phát hiện đăng nhập sai nhiều lần\. Phiên đăng nhập tạm khóa trong (\d+) phút.*/i,
     replace:
-    'Multiple failed sign-in attempts detected. Sign-in is temporarily locked for $1 minutes to prevent brute-force attacks.',
+      'Multiple failed sign-in attempts detected. Sign-in is temporarily locked for $1 minutes to prevent brute-force attacks.',
   },
   {
     match: /Bạn gửi quá nhiều yêu cầu trong thời gian ngắn\. Vui lòng thử lại sau (\d+) giây.*/i,
@@ -1259,6 +1314,20 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
     match: /Chưa cấu hình GEMINI_API_KEY trong apps\/api\/\.env/i,
     replace:
       'GEMINI_API_KEY is not configured in apps/api/.env for AI Vision waybill frame scanning.',
+  },
+  {
+    match: /File cookies\.txt đã bị YouTube tự xoay vòng/i,
+    replace:
+      'Your cookies.txt was rotated/expired by YouTube because it was exported from an active Chrome tab. Fix: open an Incognito window → sign into YouTube → export cookies.txt → CLOSE the Incognito window immediately → upload via "Replace cookies.txt".',
+  },
+  {
+    match: /Vui lòng nhập ít nhất 3 ký tự mã đơn hàng/i,
+    replace:
+      'Please enter at least 3 characters of the order/waybill code or keyword to search.',
+  },
+  {
+    match: /Đã hủy tác vụ quét theo yêu cầu người dùng/i,
+    replace: 'Video scan job cancelled by user.',
   },
   {
     match: /Tệp cookies\.txt không đúng định dạng Netscape/i,

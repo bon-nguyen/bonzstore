@@ -17,7 +17,8 @@ export type NotificationModuleType =
   | 'CATEGORIES'
   | 'TAGS'
   | 'USERS'
-  | 'ROLES';
+  | 'ROLES'
+  | 'ORDER_VIDEOS';
 
 export class NotificationQueryDto extends PaginationQueryDto {
   @IsOptional()
@@ -36,7 +37,15 @@ export class NotificationQueryDto extends PaginationQueryDto {
   override sortOrder?: 'asc' | 'desc' = 'desc';
 
   @IsOptional()
-  @IsIn(['ALL', 'PRODUCTS', 'CATEGORIES', 'TAGS', 'USERS', 'ROLES'])
+  @IsIn([
+    'ALL',
+    'PRODUCTS',
+    'CATEGORIES',
+    'TAGS',
+    'USERS',
+    'ROLES',
+    'ORDER_VIDEOS',
+  ])
   module?: 'ALL' | NotificationModuleType;
 
   @IsOptional()
@@ -86,7 +95,14 @@ export class MarkNotificationReadDto {
 
 export class CreateTestNotificationDto {
   @IsOptional()
-  @IsIn(['PRODUCTS', 'CATEGORIES', 'TAGS', 'USERS', 'ROLES'])
+  @IsIn([
+    'PRODUCTS',
+    'CATEGORIES',
+    'TAGS',
+    'USERS',
+    'ROLES',
+    'ORDER_VIDEOS',
+  ])
   module?: NotificationModuleType;
 
   @IsOptional()
