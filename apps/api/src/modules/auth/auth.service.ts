@@ -13,6 +13,16 @@ import { PERMISSIONS, ROLES } from '../../common/constants/rbac.constants';
 import { PrismaService } from '../../database/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { LoginSecurityService } from './login-security.service';
+
+export interface AuthRequestContext {
+  ip: string;
+  userAgent?: string;
+}
+
+// Precomputed valid bcrypt hash (cost 10) for constant-time comparison when account does not exist
+const DUMMY_PASSWORD_HASH =
+  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 @Injectable()
 export class AuthService {
@@ -22,11 +32,54 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly loginSecurity: LoginSecurityService,
   ) {}
 
-  async login(dto: LoginDto, requireAdminAccess = false) {
+  getCaptchaChallenge(rawIp?: string) {
+    const ip = this.loginSecurity.normalizeIp(rawIp);
+    return this.loginSecurity.generateCaptcha(ip);
+  }
+
+  getLoginSecurityStatus(rawIp?: string) {
+    const ip = this.loginSecurity.normalizeIp(rawIp);
+    return this.loginSecurity.getIpStatus(ip);
+  }
+
+  async login(
+    dto: LoginDto,
+    requireAdminAccess = false,
+    ctx?: AuthRequestContext,
+  ) {
+    const ip = this.loginSecurity.normalizeIp(ctx?.ip);
+    const email = dto.email.toLowerCase().trim();
+
+    // 1. Rate limiting per IP (chống DDoS / spam request liên tục)
+    this.loginSecurity.enforceRateLimit(ip, 'login');
+
+    // 2. Honeypot bot trap (chống bot điền form tự động)
+    if (dto.website && dto.website.trim().length > 0) {
+      const security = this.loginSecurity.recordFailure(ip, email, 'HONEYPOT_TRAP');
+      await this.loginSecurity.applyProgressiveDelay(security.failedAttempts);
+      throw new ForbiddenException({
+        message: 'Yêu cầu đăng nhập bị từ chối do phát hiện hành vi tự động bất thường.',
+        code: 'BOT_DETECTED',
+        security,
+      });
+    }
+
+    // 3. Kiểm tra khóa tạm thời do Brute-Force
+    this.loginSecurity.assertNotLocked(ip, email);
+
+    // 4. Xác thực CAPTCHA bắt buộc nếu đã đăng nhập sai từ ngưỡng quy định (>= 3 lần)
+    this.loginSecurity.verifyCaptchaOrThrow(
+      ip,
+      email,
+      dto.captchaId,
+      dto.captchaAnswer,
+    );
+
     const user = await this.prisma.client.user.findUnique({
-      where: { email: dto.email.toLowerCase().trim() },
+      where: { email },
       include: {
         role: {
           include: {
@@ -40,19 +93,35 @@ export class AuthService {
       },
     });
 
-    if (!user) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
-    }
+    // 5. So sánh bcrypt thời gian hằng số (chống Timing Attack & User Enumeration)
+    const hashToCompare = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
+    const isPasswordValid = await bcrypt.compare(dto.password, hashToCompare);
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
+    if (!user || !isPasswordValid) {
+      const security = this.loginSecurity.recordFailure(
+        ip,
+        email,
+        !user ? 'UNKNOWN_EMAIL' : 'WRONG_PASSWORD',
+      );
+      await this.loginSecurity.applyProgressiveDelay(security.failedAttempts);
+      throw new UnauthorizedException({
+        message: 'Email hoặc mật khẩu không chính xác',
+        code: 'INVALID_CREDENTIALS',
+        security,
+      });
     }
 
     if (user.status !== 'ACTIVE') {
-      throw new ForbiddenException(
-        `Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động (${user.status})`,
+      const security = this.loginSecurity.recordFailure(
+        ip,
+        email,
+        `ACCOUNT_${user.status}`,
       );
+      throw new ForbiddenException({
+        message: `Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động (${user.status})`,
+        code: 'ACCOUNT_DISABLED',
+        security,
+      });
     }
 
     const permissions = user.role.permissions.map((rp) => rp.permission.code);
@@ -64,11 +133,22 @@ export class AuthService {
         permissions.includes(PERMISSIONS.DASHBOARD_VIEW);
 
       if (!canAccessAdmin) {
-        throw new ForbiddenException(
-          'Tài khoản này không có quyền truy cập vào trang Quản trị (Admin Dashboard)',
+        const security = this.loginSecurity.recordFailure(
+          ip,
+          email,
+          'ADMIN_PORTAL_DENIED',
         );
+        throw new ForbiddenException({
+          message:
+            'Tài khoản này không có quyền truy cập vào trang Quản trị (Admin Dashboard)',
+          code: 'ADMIN_ACCESS_DENIED',
+          security,
+        });
       }
     }
+
+    // 6. Đăng nhập thành công -> xóa bộ đếm sai
+    this.loginSecurity.recordSuccess(ip, email);
 
     await this.prisma.client.user.update({
       where: { id: user.id },
@@ -77,7 +157,9 @@ export class AuthService {
 
     const tokens = await this.issueTokens(user.id, user.email, user.role.code);
 
-    this.logger.log(`User logged in: ${user.email} (${user.role.code})`);
+    this.logger.log(
+      `User logged in: ${this.loginSecurity.maskEmail(user.email)} (${user.role.code}) ip=${ip}`,
+    );
 
     return {
       ...tokens,
@@ -99,7 +181,10 @@ export class AuthService {
     };
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, rawIp?: string) {
+    const ip = this.loginSecurity.normalizeIp(rawIp);
+    this.loginSecurity.enforceRateLimit(ip, 'register');
+
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.client.user.findUnique({
       where: { email },
@@ -112,7 +197,9 @@ export class AuthService {
       where: { code: ROLES.CUSTOMER },
     });
     if (!customerRole) {
-      throw new BadRequestException('Chưa khởi tạo vai trò CUSTOMER (hãy chạy seed)');
+      throw new BadRequestException(
+        'Chưa khởi tạo vai trò CUSTOMER (hãy chạy seed)',
+      );
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -134,7 +221,11 @@ export class AuthService {
       },
     });
 
-    const tokens = await this.issueTokens(created.id, created.email, created.role.code);
+    const tokens = await this.issueTokens(
+      created.id,
+      created.email,
+      created.role.code,
+    );
     return {
       ...tokens,
       user: {
@@ -154,7 +245,10 @@ export class AuthService {
     };
   }
 
-  async refreshTokens(refreshToken: string) {
+  async refreshTokens(refreshToken: string, rawIp?: string) {
+    const ip = this.loginSecurity.normalizeIp(rawIp);
+    this.loginSecurity.enforceRateLimit(ip, 'refresh');
+
     const tokenRecord = await this.prisma.client.refreshToken.findUnique({
       where: { token: refreshToken },
       include: {
@@ -164,12 +258,24 @@ export class AuthService {
       },
     });
 
-    if (
-      !tokenRecord ||
-      tokenRecord.revoked ||
-      tokenRecord.expiresAt < new Date()
-    ) {
-      throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn');
+    // Phát hiện tái sử dụng Refresh Token đã thu hồi (Token Theft Detection)
+    if (tokenRecord?.revoked) {
+      this.logger.warn(
+        `[SECURITY] Refresh token reuse detected for userId=${tokenRecord.userId} ip=${ip}. Revoking all active tokens.`,
+      );
+      await this.prisma.client.refreshToken.updateMany({
+        where: { userId: tokenRecord.userId, revoked: false },
+        data: { revoked: true },
+      });
+      throw new UnauthorizedException(
+        'Phiên đăng nhập bất thường đã bị thu hồi để bảo vệ tài khoản. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
+      throw new UnauthorizedException(
+        'Refresh token không hợp lệ hoặc đã hết hạn',
+      );
     }
 
     await this.prisma.client.refreshToken.update({
@@ -253,4 +359,3 @@ export class AuthService {
     };
   }
 }
-

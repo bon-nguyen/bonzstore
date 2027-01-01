@@ -25,14 +25,40 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : null;
 
+    const isObjectResponse =
+      typeof exceptionResponse === 'object' && exceptionResponse !== null;
+
     const message =
-      typeof exceptionResponse === 'object' &&
-      exceptionResponse !== null &&
-      'message' in exceptionResponse
+      isObjectResponse && 'message' in exceptionResponse
         ? (exceptionResponse as { message: string | string[] }).message
         : exception instanceof Error
           ? exception.message
           : 'Internal server error';
+
+    const code =
+      isObjectResponse &&
+      'code' in exceptionResponse &&
+      typeof (exceptionResponse as { code?: unknown }).code === 'string'
+        ? (exceptionResponse as { code: string }).code
+        : undefined;
+
+    const security =
+      isObjectResponse &&
+      'security' in exceptionResponse &&
+      typeof (exceptionResponse as { security?: unknown }).security === 'object'
+        ? (exceptionResponse as {
+            security: Record<string, unknown>;
+          }).security
+        : undefined;
+
+    const retryAfterSeconds =
+      security && typeof security.retryAfterSeconds === 'number'
+        ? security.retryAfterSeconds
+        : undefined;
+
+    if (retryAfterSeconds && retryAfterSeconds > 0) {
+      response.setHeader('Retry-After', String(Math.ceil(retryAfterSeconds)));
+    }
 
     if (status >= 500) {
       this.logger.error(
@@ -47,7 +73,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       path: request.url,
       message,
+      ...(code ? { code } : {}),
+      ...(security ? { security } : {}),
     });
   }
 }
-

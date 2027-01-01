@@ -55,17 +55,39 @@ export const en: Record<keyof typeof vi, string> = {
   'nav.rbacActive': '3-Layer RBAC Active',
 
   // Login Page
-  'login.subtitle': 'BonzStore Anime Admin',
+  'login.subtitle': 'BonzStore Admin Portal',
   'login.title': 'Administrator Sign In',
+  'login.description':
+    'Restricted internal portal exclusively for authorized Administrators & Staff.',
   'login.email': 'Admin / Staff Email',
+  'login.emailPlaceholder': 'name@bonzstore.com',
   'login.password': 'Password',
+  'login.passwordPlaceholder': 'Enter your account password',
+  'login.showPassword': 'Show password',
+  'login.hidePassword': 'Hide password',
   'login.submit': 'Sign In to Dashboard',
   'login.submitting': 'Verifying Admin Access...',
-  'login.demoTitle': 'Quick Test — 4 Actor Groups (RBAC Seed):',
-  'login.demoAdmin': '1. Super Admin',
-  'login.demoManager': '2. Store Manager',
-  'login.demoStaff': '3. Staff Member',
-  'login.demoCustomer': '4. Customer (403 Blocked)',
+  'login.captchaTitle': 'Security Verification (CAPTCHA)',
+  'login.captchaDesc':
+    'Multiple failed attempts detected. Enter the verification code below to continue.',
+  'login.captchaLabel': 'CAPTCHA Verification Code',
+  'login.captchaPlaceholder': 'Enter 5 characters',
+  'login.captchaRefresh': 'Refresh',
+  'login.captchaLoading': 'Loading security code...',
+  'login.captchaRequiredError':
+    'Please enter the CAPTCHA verification code before signing in.',
+  'login.attemptsWarning':
+    'Security notice: {remaining}/{max} attempts remaining before temporary lockout.',
+  'login.lockedTitle': 'Sign-in temporarily locked',
+  'login.lockedDesc':
+    'Too many failed sign-in attempts detected. Please try again in {time}.',
+  'login.cooldownHint': 'Anti-spam cooldown: Please wait {seconds}s before retrying.',
+  'login.securityFooterTitle': 'Active Cyber-Attack Protections',
+  'login.securityBadgeRbac': '3-Layer RBAC',
+  'login.securityBadgeBruteForce': 'Brute-Force & Rate Limit',
+  'login.securityBadgeCaptcha': 'Adaptive CAPTCHA',
+  'login.noQuickLoginNote':
+    'Quick sign-in and password suggestions are disabled for security.',
 
   // Dashboard Home
   'home.subtitle': 'Anime Figure & Manga Merch — Control Center',
@@ -854,16 +876,70 @@ export const BACKEND_ERROR_MAP_EN: Array<{ match: RegExp; replace: string }> = [
       'Insufficient privileges to reset password for a higher-privilege account (SUPER_ADMIN)',
   },
   {
+    match: /Email không hợp lệ/i,
+    replace: 'Invalid email address',
+  },
+  {
+    match: /Email không được vượt quá 128 ký tự/i,
+    replace: 'Email must not exceed 128 characters',
+  },
+  {
+    match: /Mật khẩu không được để trống/i,
+    replace: 'Password cannot be empty',
+  },
+  {
     match: /Mật khẩu mới phải có ít nhất 6 ký tự/i,
     replace: 'New password must be at least 6 characters',
   },
   {
-    match: /Thông tin đăng nhập không chính xác/i,
+    match: /Mật khẩu phải có ít nhất 6 ký tự|Mật khẩu tối thiểu 6 ký tự/i,
+    replace: 'Password must be at least 6 characters',
+  },
+  {
+    match: /Mật khẩu không được vượt quá 128 ký tự/i,
+    replace: 'Password must not exceed 128 characters',
+  },
+  {
+    match: /Thông tin đăng nhập không chính xác|Email hoặc mật khẩu không chính xác/i,
     replace: 'Invalid email or password',
   },
   {
-    match: /Tài khoản Khách hàng không được phép truy cập hệ thống Quản trị/i,
-    replace: 'Customer accounts are not allowed to access the Admin Dashboard (403)',
+    match: /Tài khoản này không có quyền truy cập vào trang Quản trị|Tài khoản Khách hàng không được phép truy cập hệ thống Quản trị/i,
+    replace: 'This account does not have permission to access the Admin Dashboard (403)',
+  },
+  {
+    match: /Vui lòng nhập mã xác thực CAPTCHA để tiếp tục đăng nhập/i,
+    replace: 'Please enter the CAPTCHA verification code to continue signing in',
+  },
+  {
+    match: /Mã CAPTCHA đã hết hạn hoặc không hợp lệ/i,
+    replace: 'CAPTCHA has expired or is invalid. Please load a new code.',
+  },
+  {
+    match: /Mã xác thực CAPTCHA không chính xác/i,
+    replace: 'Incorrect CAPTCHA verification code. Please try again.',
+  },
+  {
+    match: /Phát hiện đăng nhập sai nhiều lần\. Phiên đăng nhập tạm khóa trong (\d+) phút.*/i,
+    replace:
+    'Multiple failed sign-in attempts detected. Sign-in is temporarily locked for $1 minutes to prevent brute-force attacks.',
+  },
+  {
+    match: /Bạn gửi quá nhiều yêu cầu trong thời gian ngắn\. Vui lòng thử lại sau (\d+) giây.*/i,
+    replace:
+      'Too many requests in a short period. Please try again in $1 seconds.',
+  },
+  {
+    match: /Yêu cầu đăng nhập bị từ chối do phát hiện hành vi tự động bất thường/i,
+    replace: 'Sign-in request rejected due to suspicious automated activity.',
+  },
+  {
+    match: /Phiên đăng nhập bất thường đã bị thu hồi/i,
+    replace: 'Suspicious session revoked for your protection. Please sign in again.',
+  },
+  {
+    match: /Refresh token không hợp lệ hoặc đã hết hạn/i,
+    replace: 'Refresh token is invalid or has expired.',
   },
   {
     match: /Tài khoản của bạn đã bị khóa/i,
