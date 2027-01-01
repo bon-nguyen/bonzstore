@@ -19,9 +19,28 @@ export interface AuthUser {
   permissions: string[];
 }
 
+export interface LoginSecurityStatus {
+  requiresCaptcha: boolean;
+  failedAttempts: number;
+  maxAttempts: number;
+  remainingAttempts: number;
+  captchaThreshold: number;
+  lockoutRemainingSeconds: number;
+  retryAfterSeconds?: number;
+}
+
+export interface CaptchaChallenge {
+  captchaId: string;
+  imageDataUrl: string;
+  expiresInSeconds: number;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;
+  captchaId?: string;
+  captchaAnswer?: string;
+  website?: string;
 }
 
 export interface AuthResponse {
@@ -42,4 +61,3 @@ export interface PaginatedResponse<T> {
     hasPreviousPage: boolean;
   };
 }
-

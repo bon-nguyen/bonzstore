@@ -1,13 +1,23 @@
 import { apiClient } from '../client';
-import { AuthResponse, AuthUser, LoginPayload } from '../types/auth.types';
+import {
+  AuthResponse,
+  AuthUser,
+  CaptchaChallenge,
+  LoginPayload,
+  LoginSecurityStatus,
+} from '../types/auth.types';
 
 export const authApi = {
   adminLogin: (payload: LoginPayload): Promise<AuthResponse> =>
     apiClient.post('/auth/admin/login', payload),
+
+  getCaptcha: (): Promise<CaptchaChallenge> => apiClient.get('/auth/captcha'),
+
+  getLoginSecurityStatus: (): Promise<LoginSecurityStatus> =>
+    apiClient.get('/auth/login-security-status'),
 
   getMe: (): Promise<AuthUser> => apiClient.get('/auth/me'),
 
   logout: (refreshToken?: string): Promise<{ message: string }> =>
     apiClient.post('/auth/logout', { refreshToken }),
 };
-

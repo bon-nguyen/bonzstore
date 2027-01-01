@@ -44,14 +44,33 @@ export function translateStatic(
   return interpolate(raw, params);
 }
 
+function translateSingleBackendMessage(message: string): string {
+  for (const rule of BACKEND_ERROR_MAP_EN) {
+    if (rule.match.test(message)) {
+      return rule.replace.includes('$1')
+        ? message.replace(rule.match, rule.replace)
+        : rule.replace;
+    }
+  }
+  return message;
+}
+
 export function translateBackendMessage(message: string): string {
   const lang = getCurrentLocale();
   if (lang === 'vi' || !message) return message;
-  for (const rule of BACKEND_ERROR_MAP_EN) {
-    if (rule.match.test(message)) {
-      return rule.replace;
-    }
+
+  const fullTranslated = translateSingleBackendMessage(message);
+  if (fullTranslated !== message) {
+    return fullTranslated;
   }
+
+  if (message.includes(', ')) {
+    return message
+      .split(', ')
+      .map((part) => translateSingleBackendMessage(part.trim()))
+      .join(', ');
+  }
+
   return message;
 }
 

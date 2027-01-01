@@ -53,17 +53,39 @@ export const vi = {
   'nav.rbacActive': '3-Layer RBAC Active',
 
   // Login Page
-  'login.subtitle': 'BonzStore Anime Admin',
+  'login.subtitle': 'BonzStore Admin Portal',
   'login.title': 'Đăng nhập Quản trị viên',
+  'login.description':
+    'Cổng xác thực nội bộ dành riêng cho Quản trị viên & Nhân sự được cấp quyền.',
   'login.email': 'Email Quản trị / Nhân viên',
+  'login.emailPlaceholder': 'name@bonzstore.com',
   'login.password': 'Mật khẩu',
+  'login.passwordPlaceholder': 'Nhập mật khẩu tài khoản',
+  'login.showPassword': 'Hiện mật khẩu',
+  'login.hidePassword': 'Ẩn mật khẩu',
   'login.submit': 'Đăng nhập vào Dashboard',
   'login.submitting': 'Đang xác thực quyền Admin...',
-  'login.demoTitle': 'Kiểm thử phân quyền 4 nhóm đối tượng (RBAC Seed):',
-  'login.demoAdmin': '1. Super Admin',
-  'login.demoManager': '2. Store Manager',
-  'login.demoStaff': '3. Nhân viên (Staff)',
-  'login.demoCustomer': '4. Khách hàng (Chặn 403)',
+  'login.captchaTitle': 'Xác thực bảo mật (CAPTCHA)',
+  'login.captchaDesc':
+    'Phát hiện nhiều lần đăng nhập không thành công. Vui lòng nhập mã xác thực để tiếp tục.',
+  'login.captchaLabel': 'Mã xác thực CAPTCHA',
+  'login.captchaPlaceholder': 'Nhập 5 ký tự trong ảnh',
+  'login.captchaRefresh': 'Đổi mã',
+  'login.captchaLoading': 'Đang tải mã bảo mật...',
+  'login.captchaRequiredError':
+    'Vui lòng nhập đầy đủ mã xác thực CAPTCHA trước khi đăng nhập.',
+  'login.attemptsWarning':
+    'Cảnh báo bảo mật: Còn {remaining}/{max} lần thử trước khi phiên đăng nhập bị tạm khóa.',
+  'login.lockedTitle': 'Tạm khóa đăng nhập để bảo vệ tài khoản',
+  'login.lockedDesc':
+    'Phát hiện quá nhiều lần đăng nhập thất bại. Vui lòng thử lại sau {time}.',
+  'login.cooldownHint': 'Chống spam: Vui lòng chờ {seconds}s trước lần thử tiếp theo.',
+  'login.securityFooterTitle': 'Cơ chế phòng chống tấn công mạng đang bật',
+  'login.securityBadgeRbac': 'RBAC 3 tầng',
+  'login.securityBadgeBruteForce': 'Chống Brute-Force & Rate Limit',
+  'login.securityBadgeCaptcha': 'CAPTCHA tự động',
+  'login.noQuickLoginNote':
+    'Đăng nhập nhanh và gợi ý mật khẩu đã bị vô hiệu hóa hoàn toàn vì lý do bảo mật.',
 
   // Dashboard Home
   'home.subtitle': 'Anime Figure & Manga Merch — Control Center',
