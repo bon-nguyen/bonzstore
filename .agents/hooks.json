@@ -1,0 +1,12 @@
+{
+  "bonzstore-consistency-guard": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./scripts/verify-consistency.js",
+        "timeout": 10
+      }
+    ]
+  }
+}
