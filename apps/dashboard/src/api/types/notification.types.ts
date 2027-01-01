@@ -8,7 +8,8 @@ export type NotificationModuleType =
   | 'CATEGORIES'
   | 'TAGS'
   | 'USERS'
-  | 'ROLES';
+  | 'ROLES'
+  | 'ORDER_VIDEOS';
 
 export type NotificationSortField = 'createdAt' | 'module' | 'action';
 

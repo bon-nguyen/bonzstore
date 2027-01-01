@@ -59,12 +59,16 @@
      - Phân trang chuẩn (`Tổng số hàng: N | < 1 > | 10/Trang, 20/Trang, 50/Trang`).
    - **Tab 2 — Video YouTube Live (`Live Videos`)**:
      - Danh sách livestream đã đồng bộ (Thumbnail, tiêu đề, ngày quay, thời lượng, chế độ `PRIVATE`/`UNLISTED`/`PUBLIC`, số đơn đã nhận diện, trạng thái OCR).
-     - Click vào dòng/nút mở **Popup Video (`VideoDetailPopupModal`)**: trình phát YouTube nhúng + đường dẫn trực tiếp, **Quét & Phân tích khung hình AI Vision** (tự note mốc thời gian & cắt đến đơn kế tiếp), nút **Nạp file `cookies.txt` 1 chạm** cho video Riêng tư (không cần sửa `.env`/restart), thanh **Cắt & Tải clip MP4 tùy chọn**, đánh dấu nhanh và danh sách mốc mã vận đơn trong video.
+     - Click vào dòng/nút mở **Popup Video (`VideoDetailPopupModal`)**: trình phát YouTube nhúng + đường dẫn trực tiếp, **Tìm kiếm đơn hàng trực tiếp trong video này** có **bộ chọn nhanh Sàn thương mại (`Tất cả` / `Shopee` / `TikTok Shop` / `Nội bộ`)** để lọc tức thì và định hướng AI Vision 2 bước tìm nhanh & chuẩn hơn (`Bước 1: Nhận bill` → `Bước 2: Dán bill lên Box / Bao bì` xác nhận thao tác cuối, kèm ảnh chụp đối chứng B1 & B2, tự tua đúng mốc và 1 chạm **Cắt & Tải MP4**), nút **Nạp file `cookies.txt` 1 chạm** cho video Riêng tư, thanh **Cắt & Tải clip MP4 tùy chọn**, và danh sách mốc mã vận đơn trong video. *(Các nút Quét mã vạch chấm mốc & khung Đánh dấu nhanh thủ công hiện đang ở trạng thái tạm tắt `disabled` theo luồng ưu tiên tìm AI.)*
    - **Tab 3 — Kho Clip Cắt Ghép (`Saved Clips`)**:
      - Danh sách các đoạn cắt đơn (`SINGLE`) và video ghép đối chiếu (`STITCHED: Gói + Trả`).
      - Nút **Phát ghép ngay**, **Xuất MP4 (`ffmpeg`)**, **Tải MP4** (khi đã xuất xong) và **Xóa**.
    - **Tab 4 — Thống kê Tần suất (`Frequency Analytics`)**:
      - Biểu đồ cột tần suất video & lượt đóng gói/trả hàng theo ngày, phân bổ theo sàn TikTok/Shopee, phân bổ nguồn nhận diện và Top video nhiều đơn nhất.
-4. **Hỗ trợ Đa ngôn ngữ & Giao diện**:
+4. **Hỗ trợ Đa ngôn ngữ, Thông báo, Tái sử dụng Component & Giao diện**:
    - 100% nhãn, nút bấm, trạng thái, thông báo và lỗi API hỗ trợ **Song ngữ `VI / EN`** và **Sáng / Tối (`Light / Dark Mode`)**.
+   - **Hệ thống thông báo 2 lớp (Chuông Thông Báo + Toast tức thì)**:
+     - Mọi thao tác nghiệp vụ video (đồng bộ livestream, thêm video, nạp `cookies.txt`, hoàn tất quét AI 2 bước, đánh dấu/cập nhật/xóa mốc đơn hàng, tạo/xuất/xóa clip MP4) đều ghi nhận vào **Trung tâm Thông báo (`ORDER_VIDEOS`)** và có công tắc bật/tắt `CREATE / UPDATE / DELETE` trong **Cài đặt thông báo**.
+     - Phản hồi **Toast tức thì** cho từng hành động trên Popup Video: tua trình phát (`Play Segment`), đang cắt & xuất MP4 (`loading → success`), tải file MP4, hủy quét, báo lỗi quét AI nền (`FAILED`) và tóm tắt kết quả 2 bước.
+   - Chuẩn hóa toàn bộ trường chọn mốc thời gian (`Từ phút`, `Đến phút`, `Mốc thời gian`) dùng component dùng chung **`RHFTimeDurationInput`** (`apps/dashboard/src/components/ui/time-duration-input.tsx`, re-export từ `rhf-fields.tsx`) tích hợp `react-hook-form`: hỗ trợ nhập tay linh hoạt (`1:30`, `1.30`, `90`), phím mũi tên `↑/↓` (`±1s`, giữ `Shift ±10s`) và Popover kéo thanh trượt timeline + tăng giảm Giờ/Phút/Giây + nút nhảy nhanh (`-30s/-10s/-5s/+5s/+10s/+30s/+1m/+5m`).
 

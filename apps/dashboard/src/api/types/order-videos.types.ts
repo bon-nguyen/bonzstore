@@ -43,6 +43,10 @@ export interface OrderVideoOccurrenceItem {
   timestampSec: number;
   startSec: number;
   endSec: number;
+  billReceivedSec?: number;
+  billPastedSec?: number | null;
+  twoStepConfirmed?: boolean;
+  packageType?: 'BOX' | 'BAG' | 'MAILER' | 'UNKNOWN';
   classification: OrderVideoClassification;
   manualOverride: boolean;
   source: OrderVideoSource;
@@ -165,6 +169,28 @@ export interface VideoAnalyzerCapabilities {
   geminiModel: string;
 }
 
+export interface DetectedVideoWaybillItem {
+  orderCode: string;
+  platform: OrderVideoPlatform;
+  timestampSec: number;
+  billReceivedSec?: number;
+  billPastedSec?: number | null;
+  twoStepConfirmed?: boolean;
+  step2Status?: 'CONFIRMED' | 'FALLBACK_NEXT_BILL';
+  packageType?: 'BOX' | 'BAG' | 'MAILER' | 'UNKNOWN';
+  suggestedStartSec?: number;
+  suggestedEndSec?: number;
+  confidence: number;
+  note: string;
+  step2Note?: string;
+  matchedTarget?: boolean;
+  framePreviewDataUrl?: string;
+  pastedFramePreviewDataUrl?: string;
+}
+
+export type VideoAnalysisMode = 'FULL_SCAN' | 'ORDER_SEARCH';
+export type VideoPlatformFilter = 'ALL' | OrderVideoPlatform;
+
 export type VideoAnalysisStage =
   | 'IDLE'
   | 'DOWNLOADING'
@@ -177,6 +203,9 @@ export type VideoAnalysisStage =
 export interface VideoAnalysisJobStatus {
   jobId: string;
   videoId: string;
+  mode: VideoAnalysisMode;
+  targetQuery: string | null;
+  platformFilter?: VideoPlatformFilter;
   stage: VideoAnalysisStage;
   progressPercent: number;
   startSec: number;
@@ -185,6 +214,10 @@ export interface VideoAnalysisJobStatus {
   framesTotal: number;
   framesProcessed: number;
   detectedCount: number;
+  detectedItems?: DetectedVideoWaybillItem[];
+  matchedCount?: number;
+  matchedItems?: DetectedVideoWaybillItem[];
+  confirmedTwoStepCount?: number;
   error: string | null;
   startedAt: string;
   finishedAt: string | null;

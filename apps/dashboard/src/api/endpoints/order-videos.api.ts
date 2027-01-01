@@ -58,6 +58,10 @@ export const orderVideosApi = {
       timestampSec: number;
       startSec: number;
       endSec: number;
+      billReceivedSec?: number;
+      billPastedSec?: number | null;
+      twoStepConfirmed?: boolean;
+      packageType?: 'BOX' | 'BAG' | 'MAILER' | 'UNKNOWN';
       classification: 'PACKING' | 'RETURN';
       source: 'BARCODE_SCANNER' | 'OCR_AUTO' | 'MANUAL';
       note: string;
@@ -90,9 +94,27 @@ export const orderVideosApi = {
       endSec?: number;
       fullVideo?: boolean;
       intervalSec?: number;
+      platformFilter?: 'ALL' | 'TIKTOK_SHOP' | 'SHOPEE' | 'LOCAL';
     },
   ): Promise<VideoAnalysisJobStatus> =>
     apiClient.post(`/order-videos/videos/${videoId}/analyze`, payload),
+
+  searchOrderInVideo: (
+    videoId: string,
+    payload: {
+      query: string;
+      startSec?: number;
+      endSec?: number;
+      fullVideo?: boolean;
+      intervalSec?: number;
+      stopOnFirstMatch?: boolean;
+      platformFilter?: 'ALL' | 'TIKTOK_SHOP' | 'SHOPEE' | 'LOCAL';
+    },
+  ): Promise<VideoAnalysisJobStatus> =>
+    apiClient.post(`/order-videos/videos/${videoId}/search-order`, payload),
+
+  cancelVideoAnalysis: (videoId: string): Promise<{ cancelled: boolean }> =>
+    apiClient.post(`/order-videos/videos/${videoId}/analyze-cancel`),
 
   getVideoAnalysisStatus: (videoId: string): Promise<VideoAnalysisJobStatus> =>
     apiClient.get(`/order-videos/videos/${videoId}/analyze-status`),

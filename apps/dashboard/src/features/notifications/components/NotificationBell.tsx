@@ -118,6 +118,8 @@ export function NotificationBell() {
         return t('notifications.moduleUsers');
       case 'ROLES':
         return t('notifications.moduleRoles');
+      case 'ORDER_VIDEOS':
+        return t('notifications.moduleOrderVideos');
     }
   };
 

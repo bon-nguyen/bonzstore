@@ -38,6 +38,7 @@ function computeStatsFromList(
     TAGS: 0,
     USERS: 0,
     ROLES: 0,
+    ORDER_VIDEOS: 0,
   };
 
   for (const item of items) {
@@ -187,6 +188,7 @@ export const notificationsApi = {
           TAGS: { CREATE: true, UPDATE: true, DELETE: true },
           USERS: { CREATE: true, UPDATE: true, DELETE: true },
           ROLES: { CREATE: true, UPDATE: true, DELETE: true },
+          ORDER_VIDEOS: { CREATE: true, UPDATE: true, DELETE: true },
         },
         updatedAt: new Date().toISOString(),
       };

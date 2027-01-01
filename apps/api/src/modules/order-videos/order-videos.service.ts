@@ -16,6 +16,7 @@ import { promisify } from 'util';
 import { ADMIN_MANAGER_ROLES } from '../../common/constants/rbac.constants';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { buildMediaExecEnv, resolveMediaBinary } from './media-bin.util';
 import {
   AddManualVideoDto,
@@ -30,12 +31,17 @@ import {
   OrderVideoOrdersQueryDto,
   OrderVideoPlatform,
   OrderVideoSource,
+  SearchOrderInVideoDto,
   UpdateOccurrenceDto,
   UploadYouTubeCookiesDto,
   VideosListQueryDto,
   VideoVisibility,
 } from './dto/order-videos.dto';
-import { VideoAnalyzerService } from './video-analyzer.service';
+import {
+  DetectedWaybillItem,
+  PackingPackageType,
+  VideoAnalyzerService,
+} from './video-analyzer.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -89,6 +95,13 @@ export interface OrderVideoOccurrenceRecord {
   timestampSec: number;
   startSec: number;
   endSec: number;
+  /** Bước 1: Thời điểm nhận bill */
+  billReceivedSec?: number;
+  /** Bước 2: Thời điểm dán bill lên hộp/bao bì (thao tác cuối) */
+  billPastedSec?: number | null;
+  /** true = đã xác nhận đủ 2 bước (Nhận bill -> Dán lên box/bao bì) */
+  twoStepConfirmed?: boolean;
+  packageType?: PackingPackageType;
   manualRange?: boolean;
   classification: OrderVideoClassification;
   manualOverride: boolean;
@@ -179,6 +192,7 @@ export class OrderVideosService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly videoAnalyzer: VideoAnalyzerService,
+    private readonly notificationsService: NotificationsService,
   ) { }
 
   async onModuleInit() {
@@ -820,6 +834,18 @@ export class OrderVideosService implements OnModuleInit {
     this.youtube.lastSyncedAt = new Date().toISOString();
     await this.persistToDb();
 
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'UPDATE',
+      titleVi: 'Đồng bộ livestream YouTube thành công',
+      titleEn: 'Synced YouTube Livestreams',
+      messageVi: `Đã đồng bộ ${this.videos.length} video livestream từ kênh ${this.youtube.channelTitle || 'YouTube'} (+${syncedCount} mới, ${updatedCount} cập nhật).`,
+      messageEn: `Synced ${this.videos.length} livestreams from ${this.youtube.channelTitle || 'YouTube'} (+${syncedCount} new, ${updatedCount} updated).`,
+      targetName: this.youtube.channelTitle || 'YouTube Live',
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return {
       syncedCount,
       updatedCount,
@@ -1040,6 +1066,19 @@ export class OrderVideosService implements OnModuleInit {
 
     this.videos.unshift(record);
     await this.persistToDb();
+
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'CREATE',
+      titleVi: 'Thêm video YouTube theo dõi mới',
+      titleEn: 'Added YouTube Video',
+      messageVi: `Đã thêm video "${record.title}" (${record.youtubeVideoId}) vào danh sách theo dõi đóng gói/trả hàng.`,
+      messageEn: `Added video "${record.title}" (${record.youtubeVideoId}) to packing/return tracking.`,
+      targetName: record.title,
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return record;
   }
 
@@ -1122,7 +1161,19 @@ export class OrderVideosService implements OnModuleInit {
     currentUser: AuthenticatedUser,
   ) {
     this.assertAdminOrManager(currentUser);
-    return this.videoAnalyzer.saveCookiesFile(dto.content);
+    const res = this.videoAnalyzer.saveCookiesFile(dto.content);
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'UPDATE',
+      titleVi: 'Cập nhật file YouTube cookies.txt',
+      titleEn: 'Updated YouTube cookies.txt',
+      messageVi: `Đã nạp tệp youtube-cookies.txt (${res.cookieLinesCount} mục) phục vụ quét AI & cắt video Riêng tư.`,
+      messageEn: `Uploaded youtube-cookies.txt (${res.cookieLinesCount} entries) for Private video AI scanning & clipping.`,
+      targetName: 'youtube-cookies.txt',
+      targetLink: '/order-videos',
+      currentUser,
+    });
+    return res;
   }
 
   async startVideoAnalysis(
@@ -1138,52 +1189,118 @@ export class OrderVideosService implements OnModuleInit {
       throw new NotFoundException('Không tìm thấy video livestream cần phân tích');
     }
 
-    return this.videoAnalyzer.startAnalysisJob(video, dto, async (detections) => {
-      const touchedCodes = new Set<string>();
-      const maxDur = video.durationSeconds > 0 ? video.durationSeconds : 86400;
+    return this.videoAnalyzer.startAnalysisJob(video, dto, (detections) =>
+      this.saveDetectedWaybills(video, detections, currentUser),
+    );
+  }
 
-      for (const det of detections) {
-        const duplicate = this.occurrences.some(
-          (o) =>
-            o.videoId === video.id &&
-            o.orderCode === det.orderCode &&
-            Math.abs(o.timestampSec - det.timestampSec) < 30,
-        );
-        if (duplicate) continue;
+  async startOrderSearchInVideo(
+    videoId: string,
+    dto: SearchOrderInVideoDto,
+    currentUser: AuthenticatedUser,
+  ) {
+    this.assertAdminOrManager(currentUser);
+    await this.ensureInitialized();
 
-        this.occurrences.push({
-          id: randomUUID(),
-          orderCode: det.orderCode,
-          platform: det.platform,
-          videoId: video.id,
-          timestampSec: det.timestampSec,
-          startSec: det.timestampSec,
-          endSec: Math.min(maxDur, det.timestampSec + 90),
-          manualRange: false,
-          classification: 'PACKING',
-          manualOverride: false,
-          source: 'OCR_AUTO',
-          confidence: det.confidence,
-          note: det.note,
-          recordedAt: new Date(
-            new Date(video.actualStartTime || video.publishedAt).getTime() +
-            det.timestampSec * 1000,
-          ).toISOString(),
-          createdBy: currentUser.email,
-        });
-        touchedCodes.add(det.orderCode);
-      }
+    const video = this.videos.find((v) => v.id === videoId);
+    if (!video) {
+      throw new NotFoundException('Không tìm thấy video livestream cần tìm đơn');
+    }
 
-      if (touchedCodes.size > 0) {
-        this.recomputeVideoBoundaries(video.id);
-        for (const code of touchedCodes) {
-          this.reclassifyOrder(code);
+    return this.videoAnalyzer.startOrderSearchJob(video, dto, (detections) =>
+      this.saveDetectedWaybills(video, detections, currentUser),
+    );
+  }
+
+  cancelVideoAnalysis(videoId: string, currentUser: AuthenticatedUser) {
+    this.assertAdminOrManager(currentUser);
+    return this.videoAnalyzer.cancelJob(videoId);
+  }
+
+  private async saveDetectedWaybills(
+    video: OrderLiveVideoRecord,
+    detections: DetectedWaybillItem[],
+    currentUser: AuthenticatedUser,
+  ) {
+    const touchedCodes = new Set<string>();
+    const maxDur = video.durationSeconds > 0 ? video.durationSeconds : 86400;
+
+    for (const det of detections) {
+      const startSec = det.suggestedStartSec ?? det.billReceivedSec ?? det.timestampSec;
+      const confirmedEndSec =
+        det.twoStepConfirmed && det.suggestedEndSec && det.suggestedEndSec > startSec
+          ? Math.min(maxDur, det.suggestedEndSec)
+          : Math.min(maxDur, startSec + 90);
+
+      const existing = this.occurrences.find(
+        (o) =>
+          o.videoId === video.id &&
+          o.orderCode === det.orderCode &&
+          Math.abs(o.timestampSec - det.timestampSec) < 30,
+      );
+      if (existing) {
+        // Nếu lần quét mới xác nhận được Bước 2 (Dán bill lên box/bao bì) thì nâng cấp bản ghi hiện có
+        if (det.twoStepConfirmed && !existing.twoStepConfirmed) {
+          existing.billReceivedSec = det.billReceivedSec;
+          existing.billPastedSec = det.billPastedSec;
+          existing.twoStepConfirmed = true;
+          existing.packageType = det.packageType;
+          existing.endSec = confirmedEndSec;
+          existing.note = det.note;
+          touchedCodes.add(det.orderCode);
         }
+        continue;
       }
 
-      video.ocrStatus = 'COMPLETED';
-      video.lastOcrAt = new Date().toISOString();
-      await this.persistToDb();
+      this.occurrences.push({
+        id: randomUUID(),
+        orderCode: det.orderCode,
+        platform: det.platform,
+        videoId: video.id,
+        timestampSec: startSec,
+        startSec,
+        endSec: confirmedEndSec,
+        billReceivedSec: det.billReceivedSec,
+        billPastedSec: det.billPastedSec,
+        twoStepConfirmed: det.twoStepConfirmed,
+        packageType: det.packageType,
+        manualRange: false,
+        classification: 'PACKING',
+        manualOverride: false,
+        source: 'OCR_AUTO',
+        confidence: det.confidence,
+        note: det.note,
+        recordedAt: new Date(
+          new Date(video.actualStartTime || video.publishedAt).getTime() +
+            startSec * 1000,
+        ).toISOString(),
+        createdBy: currentUser.email,
+      });
+      touchedCodes.add(det.orderCode);
+    }
+
+    if (touchedCodes.size > 0) {
+      this.recomputeVideoBoundaries(video.id);
+      for (const code of touchedCodes) {
+        this.reclassifyOrder(code);
+      }
+    }
+
+    video.ocrStatus = 'COMPLETED';
+    video.lastOcrAt = new Date().toISOString();
+    await this.persistToDb();
+
+    const confirmedCount = detections.filter((d) => d.twoStepConfirmed).length;
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'CREATE',
+      titleVi: 'Hoàn tất quét AI 2 bước trên video',
+      titleEn: '2-Step AI Video Scan Completed',
+      messageVi: `Quét xong video "${video.title}": phát hiện ${detections.length} mã vận đơn (${confirmedCount} đơn xác nhận đủ Bước 2 dán lên Box/Bao bì).`,
+      messageEn: `Scanned video "${video.title}": detected ${detections.length} waybill(s) (${confirmedCount} confirmed Step 2 pasted on Box/Bag).`,
+      targetName: video.title,
+      targetLink: '/order-videos',
+      currentUser,
     });
   }
 
@@ -1618,6 +1735,18 @@ export class OrderVideosService implements OnModuleInit {
       (o) => o.orderCode === normalizedCode,
     ).length;
 
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'CREATE',
+      titleVi: 'Đánh dấu mốc đơn hàng trong video',
+      titleEn: 'Marked Order Timestamp in Video',
+      messageVi: `Đã gắn mã đơn ${normalizedCode} (${updated.classification === 'RETURN' ? 'Trả hàng' : 'Đóng gói'}) vào video "${video.title}" lúc ${this.formatClockLabel(updated.startSec)} → ${this.formatClockLabel(updated.endSec)}.`,
+      messageEn: `Marked order ${normalizedCode} (${updated.classification}) in video "${video.title}" at ${this.formatClockLabel(updated.startSec)} → ${this.formatClockLabel(updated.endSec)}.`,
+      targetName: `${normalizedCode} — ${video.title}`,
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return {
       occurrence: updated,
       totalOccurrencesForOrder: totalForOrder,
@@ -1671,6 +1800,19 @@ export class OrderVideosService implements OnModuleInit {
     this.recomputeVideoBoundaries(occ.videoId);
     this.reclassifyOrder(occ.orderCode);
     await this.persistToDb();
+
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'UPDATE',
+      titleVi: 'Cập nhật mốc thời gian đơn hàng',
+      titleEn: 'Updated Order Video Timestamp',
+      messageVi: `Đã cập nhật mốc đơn ${occ.orderCode} (${this.formatClockLabel(occ.startSec)} → ${this.formatClockLabel(occ.endSec)}).`,
+      messageEn: `Updated order ${occ.orderCode} clip window (${this.formatClockLabel(occ.startSec)} → ${this.formatClockLabel(occ.endSec)}).`,
+      targetName: occ.orderCode,
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return occ;
   }
 
@@ -1687,6 +1829,18 @@ export class OrderVideosService implements OnModuleInit {
     this.recomputeVideoBoundaries(removed.videoId);
     this.reclassifyOrder(removed.orderCode);
     await this.persistToDb();
+
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'DELETE',
+      titleVi: 'Xóa mốc đơn hàng khỏi video',
+      titleEn: 'Deleted Order Video Timestamp',
+      messageVi: `Đã xóa mốc thời gian của đơn ${removed.orderCode} (${this.formatClockLabel(removed.startSec)} → ${this.formatClockLabel(removed.endSec)}).`,
+      messageEn: `Deleted timestamp of order ${removed.orderCode} (${this.formatClockLabel(removed.startSec)} → ${this.formatClockLabel(removed.endSec)}).`,
+      targetName: removed.orderCode,
+      targetLink: '/order-videos',
+      currentUser,
+    });
 
     return { message: 'Đã xóa mốc thời gian đơn hàng' };
   }
@@ -1755,6 +1909,19 @@ export class OrderVideosService implements OnModuleInit {
 
     this.clips.unshift(clip);
     await this.persistToDb();
+
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'CREATE',
+      titleVi: 'Tạo clip bằng chứng đơn hàng',
+      titleEn: 'Created Evidence Video Clip',
+      messageVi: `Đã lưu clip "${clip.title}" cho đơn ${clip.orderCode} (${clip.segments.length} đoạn, ${clip.totalDurationSec}s).`,
+      messageEn: `Saved clip "${clip.title}" for order ${clip.orderCode} (${clip.segments.length} segment(s), ${clip.totalDurationSec}s).`,
+      targetName: clip.title,
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return clip;
   }
 
@@ -1867,17 +2034,32 @@ export class OrderVideosService implements OnModuleInit {
       clip.exportFileName = finalFileName;
       clip.exportError = null;
       await this.persistToDb();
+
+      this.notificationsService.recordCrudEvent({
+        module: 'ORDER_VIDEOS',
+        action: 'UPDATE',
+        titleVi: 'Xuất file MP4 bằng chứng thành công',
+        titleEn: 'Exported Evidence MP4 Clip',
+        messageVi: `Đã cắt và xuất thành công file ${finalFileName} cho đơn ${clip.orderCode} (${clip.totalDurationSec}s).`,
+        messageEn: `Successfully cut and exported ${finalFileName} for order ${clip.orderCode} (${clip.totalDurationSec}s).`,
+        targetName: finalFileName,
+        targetLink: '/order-videos',
+        currentUser,
+      });
+
       return clip;
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       clip.exportStatus = 'EXPORT_FAILED';
       clip.exportError =
+        errMsg.includes('cookies are no longer valid') ||
+        errMsg.includes('rotated in the browser') ||
         errMsg.includes('Could not copy Chrome cookie database') ||
-          errMsg.includes('Failed to decrypt with DPAPI')
-          ? 'Chrome/Edge trên Windows khóa giải mã cookie trực tiếp. Hãy xuất file youtube-cookies.txt (tiện ích "Get cookies.txt LOCALLY") vào apps/api/youtube-cookies.txt và cấu hình YOUTUBE_COOKIES_FILE="youtube-cookies.txt" trong apps/api/.env.'
-          : errMsg.includes('Sign in') || errMsg.includes('Private video')
-            ? 'Video đang ở chế độ Riêng tư (Private). Hãy cấu hình YOUTUBE_COOKIES_FILE="youtube-cookies.txt" trong apps/api/.env để tải và cắt clip MP4.'
-            : 'Xuất MP4 thất bại do hạn chế tải video YouTube hoặc lỗi ffmpeg. Bạn vẫn có thể phát ghép trực tiếp trên trình duyệt.';
+        errMsg.includes('Failed to decrypt with DPAPI') ||
+        errMsg.includes('Sign in') ||
+        errMsg.includes('Private video')
+          ? this.videoAnalyzer.formatPipelineError(errMsg)
+          : 'Xuất MP4 thất bại do hạn chế tải video YouTube hoặc lỗi ffmpeg. Bạn vẫn có thể phát ghép trực tiếp trên trình duyệt.';
       this.logger.warn(`Clip export failed (${clip.id}): ${errMsg}`);
       await this.persistToDb();
       throw new BadRequestException(clip.exportError);
@@ -1924,6 +2106,19 @@ export class OrderVideosService implements OnModuleInit {
     }
 
     await this.persistToDb();
+
+    this.notificationsService.recordCrudEvent({
+      module: 'ORDER_VIDEOS',
+      action: 'DELETE',
+      titleVi: 'Xóa clip bằng chứng video',
+      titleEn: 'Deleted Evidence Video Clip',
+      messageVi: `Đã xóa clip bằng chứng "${removed.title}" (đơn ${removed.orderCode}).`,
+      messageEn: `Deleted evidence clip "${removed.title}" (order ${removed.orderCode}).`,
+      targetName: removed.title,
+      targetLink: '/order-videos',
+      currentUser,
+    });
+
     return { message: 'Đã xóa clip bằng chứng thành công' };
   }
 
@@ -2077,8 +2272,21 @@ export class OrderVideosService implements OnModuleInit {
       const curr = list[i];
       if (curr.manualRange) continue;
 
-      curr.startSec = curr.timestampSec;
-      const nextDiff = list.slice(i + 1).find((n) => n.timestampSec > curr.timestampSec);
+      curr.startSec = curr.billReceivedSec ?? curr.timestampSec;
+      const nextDiff = list
+        .slice(i + 1)
+        .find((n) => n.timestampSec > curr.startSec);
+
+      // Nếu đã xác nhận Bước 2 (Dán bill lên box/bao bì = thao tác cuối), ưu tiên giữ đúng mốc cuối + 3s (nhưng không lấn sang đơn kế tiếp)
+      if (curr.twoStepConfirmed && typeof curr.billPastedSec === 'number') {
+        const pastedEnd = Math.min(
+          maxDur,
+          Math.max(curr.startSec + 5, curr.billPastedSec + 3),
+        );
+        curr.endSec = nextDiff ? Math.min(pastedEnd, nextDiff.timestampSec) : pastedEnd;
+        continue;
+      }
+
       if (nextDiff) {
         curr.endSec = nextDiff.timestampSec;
       } else {
@@ -2189,6 +2397,17 @@ export class OrderVideosService implements OnModuleInit {
       return null;
     }
     return null;
+  }
+
+  private formatClockLabel(totalSeconds: number): string {
+    const safe = Math.max(0, Math.floor(totalSeconds || 0));
+    const h = Math.floor(safe / 3600);
+    const m = Math.floor((safe % 3600) / 60);
+    const s = safe % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
   private async checkBinaryAvailable(

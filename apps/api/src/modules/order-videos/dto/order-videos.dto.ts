@@ -381,6 +381,85 @@ export class AnalyzeVideoDto {
   @Min(2)
   @Max(60)
   intervalSec?: number = 5;
+
+  @ApiPropertyOptional({
+    enum: ['ALL', ...ORDER_VIDEO_PLATFORMS],
+    default: 'ALL',
+    description: 'Lọc theo sàn thương mại để AI ưu tiên nhận diện nhanh hơn',
+  })
+  @IsOptional()
+  @IsIn(['ALL', ...ORDER_VIDEO_PLATFORMS])
+  platformFilter?: 'ALL' | OrderVideoPlatform = 'ALL';
+}
+
+export class SearchOrderInVideoDto {
+  @ApiProperty({
+    description:
+      'Mã đơn hàng / mã vận đơn (đầy đủ hoặc 4-6 số cuối) hoặc từ khóa sản phẩm/khách hàng cần tìm trong video',
+    example: 'SPXVN059218492',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'Vui lòng nhập mã đơn hàng / mã vận đơn cần tìm' })
+  @MaxLength(100)
+  query: string;
+
+  @ApiPropertyOptional({
+    description: 'Giây bắt đầu tìm kiếm trong video (mặc định 0)',
+    default: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  startSec?: number = 0;
+
+  @ApiPropertyOptional({
+    description: 'Giây kết thúc tìm kiếm (bỏ trống khi fullVideo=true)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  endSec?: number;
+
+  @ApiPropertyOptional({
+    description: 'true = tìm trên toàn bộ thời lượng video',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  fullVideo?: boolean = true;
+
+  @ApiPropertyOptional({
+    description: 'Khoảng cách lấy mẫu khung hình (giây), mặc định 5 giây/frame',
+    default: 5,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2)
+  @Max(60)
+  intervalSec?: number = 5;
+
+  @ApiPropertyOptional({
+    description:
+      'true = tự động dừng ngay sau khi tìm thấy đơn (và quét thêm 1 nhịp để lấy mốc kết thúc cắt clip)',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  stopOnFirstMatch?: boolean = true;
+
+  @ApiPropertyOptional({
+    enum: ['ALL', ...ORDER_VIDEO_PLATFORMS],
+    default: 'ALL',
+    description: 'Lọc theo sàn thương mại để AI tìm đơn nhanh và chuẩn hơn',
+  })
+  @IsOptional()
+  @IsIn(['ALL', ...ORDER_VIDEO_PLATFORMS])
+  platformFilter?: 'ALL' | OrderVideoPlatform = 'ALL';
 }
 
 export class UploadYouTubeCookiesDto {

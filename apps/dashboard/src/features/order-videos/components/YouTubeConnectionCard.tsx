@@ -186,6 +186,8 @@ export function YouTubeConnectionCard({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled
+                  title={t('orderVideos.manualMarkingDisabledHint')}
                   leftIcon={<ScanBarcode className="h-4 w-4" />}
                   onClick={onOpenBarcodeScan}
                 >
@@ -197,6 +199,9 @@ export function YouTubeConnectionCard({
                 <Button
                   type="button"
                   size="sm"
+                  variant="outline"
+                  disabled
+                  title={t('orderVideos.manualMarkingDisabledHint')}
                   leftIcon={<ScanBarcode className="h-4 w-4" />}
                   onClick={onOpenBarcodeScan}
                 >

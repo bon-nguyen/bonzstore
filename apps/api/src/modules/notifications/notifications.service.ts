@@ -56,6 +56,7 @@ const ALL_MODULES: NotificationModuleType[] = [
   'TAGS',
   'USERS',
   'ROLES',
+  'ORDER_VIDEOS',
 ];
 
 function createDefaultSettings(): NotificationSettings {
@@ -70,6 +71,7 @@ function createDefaultSettings(): NotificationSettings {
       TAGS: { CREATE: true, UPDATE: true, DELETE: true },
       USERS: { CREATE: true, UPDATE: true, DELETE: true },
       ROLES: { CREATE: true, UPDATE: true, DELETE: true },
+      ORDER_VIDEOS: { CREATE: true, UPDATE: true, DELETE: true },
     },
     updatedAt: new Date().toISOString(),
     updatedBy: 'admin@bonzstore.com',
@@ -452,7 +454,9 @@ export class NotificationsService {
             ? 'Jujutsu Kaisen'
             : module === 'USERS'
               ? 'manager@bonzstore.com'
-              : 'STORE_MANAGER');
+              : module === 'ORDER_VIDEOS'
+                ? 'SPXVN059218492 (Livestream 19.12)'
+                : 'STORE_MANAGER');
 
     const linkMap: Record<NotificationModuleType, string> = {
       PRODUCTS: '/products',
@@ -460,6 +464,7 @@ export class NotificationsService {
       TAGS: '/tags',
       USERS: '/users',
       ROLES: '/roles',
+      ORDER_VIDEOS: '/order-videos',
     };
 
     const actionLabelsVi: Record<NotificationAction, string> = {
@@ -480,6 +485,7 @@ export class NotificationsService {
       TAGS: 'Thẻ sản phẩm',
       USERS: 'Tài khoản người dùng',
       ROLES: 'Vai trò & Quyền hạn',
+      ORDER_VIDEOS: 'Video Gói / Trả Hàng',
     };
 
     const moduleLabelsEn: Record<NotificationModuleType, string> = {
@@ -488,6 +494,7 @@ export class NotificationsService {
       TAGS: 'Product Tag',
       USERS: 'User Account',
       ROLES: 'Role & Permissions',
+      ORDER_VIDEOS: 'Order Packing / Return Video',
     };
 
     const created = this.recordCrudEvent({
@@ -528,6 +535,7 @@ export class NotificationsService {
       TAGS: 0,
       USERS: 0,
       ROLES: 0,
+      ORDER_VIDEOS: 0,
     };
 
     for (const item of this.notifications) {

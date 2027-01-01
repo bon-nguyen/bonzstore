@@ -219,11 +219,15 @@ export function OrderVideosPage() {
     }
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
+    const fileName = clip.exportFileName || `${clip.orderCode}.mp4`;
     const a = document.createElement('a');
     a.href = url;
-    a.download = clip.exportFileName || `${clip.orderCode}.mp4`;
+    a.download = fileName;
     a.click();
     window.URL.revokeObjectURL(url);
+    toast.success(
+      t('orderVideos.toastDownloadStarted', { file: fileName }),
+    );
   };
 
   const summary = analyticsQuery.data?.summary;
@@ -457,6 +461,8 @@ export function OrderVideosPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled
+                  title={t('orderVideos.manualMarkingDisabledHint')}
                   leftIcon={<ScanBarcode className="h-3.5 w-3.5" />}
                   onClick={() => {
                     setBarcodeVideoId(undefined);
@@ -778,6 +784,8 @@ export function OrderVideosPage() {
                             type="button"
                             size="sm"
                             variant="outline"
+                            disabled
+                            title={t('orderVideos.manualMarkingDisabledHint')}
                             leftIcon={<ScanBarcode className="h-3.5 w-3.5" />}
                             onClick={() => {
                               setBarcodeVideoId(vid.id);

@@ -660,3 +660,10 @@ export function RHFCreatableSelect<
     />
   );
 }
+
+export {
+  RHFTimeDurationInput,
+  TimeDurationInput,
+  type RHFTimeDurationInputProps,
+  type TimeDurationInputProps,
+} from './time-duration-input';

@@ -45,6 +45,16 @@ export const vi = {
   'common.cancel': 'Hủy',
   'common.add': 'Thêm',
   'common.edit': 'Chỉnh sửa',
+  'common.timePickerOpen': 'Mở bộ chọn thời gian',
+  'common.timePickerTitle': 'Chọn mốc thời gian',
+  'common.timePickerStart': 'Đầu',
+  'common.timePickerEnd': 'Cuối',
+  'common.timeHours': 'Giờ',
+  'common.timeMinutes': 'Phút',
+  'common.timeSeconds': 'Giây',
+  'common.timeQuickAdjust': 'Điều chỉnh nhanh',
+  'common.timeKeyboardHint':
+    'Mẹo: Gõ trực tiếp (VD: 1:30, 1.30, 90) hoặc nhấn phím ↑ / ↓ (±1s, giữ Shift ±10s).',
   'nav.logistics': 'Đơn vị Logistics',
   'nav.orderVideos': 'Video Gói / Trả Hàng',
   'nav.cashbook': 'Sổ quỹ Thu/Chi',
@@ -383,6 +393,7 @@ export const vi = {
   'notifications.moduleTags': 'Thẻ sản phẩm (Tags)',
   'notifications.moduleUsers': 'Tài khoản & Nhân sự (Users)',
   'notifications.moduleRoles': 'Phân quyền RBAC (Roles)',
+  'notifications.moduleOrderVideos': 'Video Gói / Trả Hàng',
   'notifications.moduleProductsDesc':
     'Thông báo khi đăng sản phẩm mới, chỉnh sửa tồn kho/giá SKU hoặc xóa sản phẩm khỏi kệ',
   'notifications.moduleCategoriesDesc':
@@ -393,6 +404,8 @@ export const vi = {
     'Thông báo khi tạo tài khoản nhân sự, khóa/mở khóa hoặc đặt lại mật khẩu bảo mật',
   'notifications.moduleRolesDesc':
     'Thông báo khi tạo vai trò mới hoặc thay đổi ma trận quyền hạn RBAC',
+  'notifications.moduleOrderVideosDesc':
+    'Thông báo khi đồng bộ livestream YouTube, quét AI 2 bước, đánh dấu đơn hàng hoặc cắt tải clip MP4',
   'notifications.pageSubtitle':
     'Trung tâm Thông báo & Cấu hình Sự kiện Hệ thống',
   'notifications.pageTitle': 'Quản lý & Cài đặt Thông báo Admin',
@@ -1033,5 +1046,47 @@ export const vi = {
     'Video Riêng tư cần file cookies.txt (Chrome/Edge trên Windows khóa đọc cookie trực tiếp). Mở youtube.com → xuất bằng tiện ích rồi nạp ngay tại đây:',
   'orderVideos.toastCookiesUploaded':
     'Đã nạp tệp YouTube cookies ({count} mục) — sẵn sàng quét & cắt video Riêng tư!',
+  'orderVideos.searchInVideoTitle': 'Tìm kiếm đơn hàng trong video này',
+  'orderVideos.searchInVideoDesc':
+    'Nhập mã vận đơn đầy đủ, 4-6 số cuối hoặc từ khóa sản phẩm. Hệ thống tra tức thì trong mốc đã lưu hoặc dùng AI Vision quét tìm đúng khung hình có đơn này để cắt MP4.',
+  'orderVideos.searchInVideoPlaceholder':
+    'VD: SPXVN059218492, TT5794..., 4-6 số cuối (8492) hoặc tên sản phẩm...',
+  'orderVideos.btnSearchInVideoAi': 'Tìm bằng AI',
+  'orderVideos.btnCancelAnalyze': 'Hủy quét',
+  'orderVideos.searchStopOnFirst': 'Dừng sớm ngay khi tìm thấy (nhanh hơn)',
+  'orderVideos.searchFullVideoLabel': 'Tìm trên toàn bộ video ({duration})',
+  'orderVideos.searchInstantMatchesTitle': 'Khớp ngay trong danh sách mốc đã lưu ({count}):',
+  'orderVideos.searchAiResultsTitle': 'Kết quả AI tìm thấy cho "{query}" ({count} mốc):',
+  'orderVideos.searchAiNoMatch':
+    'Không tìm thấy đơn khớp "{query}" trong đoạn video đã quét ({frames} khung hình). Hãy thử giảm tần suất xuống 3s/frame, bật quét toàn bộ video hoặc kiểm tra lại mã.',
+  'orderVideos.toastOrderSearchStarted': 'Đang dùng AI tìm đơn "{query}" trong video...',
+  'orderVideos.toastOrderSearchFound':
+    'Đã tìm thấy {count} mốc khớp đơn "{query}" — đã tự động tua video tới đúng đoạn!',
+  'orderVideos.toastOrderSearchNotFound':
+    'Quét xong — chưa thấy khung hình nào khớp "{query}" trong đoạn đã chọn.',
+  'orderVideos.searchStageScanningTarget':
+    'Bước 3/4: AI Vision đang dò tìm "{query}" ({done}/{total} khung hình)...',
+  'orderVideos.privateCookiesIncognitoTip':
+    'Mẹo: xuất cookies.txt từ cửa sổ Ẩn danh (Incognito) rồi ĐÓNG NGAY cửa sổ đó để YouTube không tự xoay vòng làm hết hạn cookie.',
+  'orderVideos.clipDurationBadge': 'Độ dài clip: {duration}',
+  'orderVideos.twoStepRuleStep1': 'Bước 1: Nhận bill (mở mốc bắt đầu)',
+  'orderVideos.twoStepRuleStep2':
+    'Bước 2: Dán bill lên Box / Bao bì (xác nhận thao tác cuối)',
+  'orderVideos.twoStepSnap1': 'B1: Nhận bill',
+  'orderVideos.twoStepSnap2': 'B2: Dán lên Box/Bao bì',
+  'orderVideos.twoStepConfirmedBadge': 'B2: Đã dán Box/Bao bì ({time})',
+  'orderVideos.twoStepFallbackBadge': 'Cắt theo đơn kế tiếp',
+  'orderVideos.toastAnalyzeDoneTwoStep':
+    'Quét AI 2 bước hoàn tất — phát hiện {count} mã vận đơn ({confirmed} đơn xác nhận đủ B2 dán Box/Bao bì)!',
+  'orderVideos.toastAnalyzeCancelled': 'Đã hủy tác vụ quét/tìm kiếm video.',
+  'orderVideos.toastExportingClip':
+    'Đang cắt & xuất file MP4 bằng chứng từ YouTube...',
+  'orderVideos.toastDownloadStarted': 'Đang tải xuống file MP4: {file}',
+  'orderVideos.toastSeekRange': 'Đã tua trình phát tới đoạn {from} → {to}{code}',
+  'orderVideos.toastSeekPoint': 'Đã tua trình phát tới mốc {at}',
+  'orderVideos.platformFilterAll': 'Tất cả (All)',
+  'orderVideos.disabledBadge': 'Đã tạm tắt',
+  'orderVideos.manualMarkingDisabledHint':
+    'Tính năng chấm mốc thủ công / quét mã vạch đang tạm tắt — hãy dùng Tìm kiếm đơn hàng AI 2 bước và bộ lọc Sàn ở trên để tìm nhanh hơn.',
 } as const;
 
