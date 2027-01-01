@@ -45,6 +45,11 @@ import { UsersModule } from './modules/users/users.module';
         YOUTUBE_REDIRECT_URI: Joi.string().allow('').optional(),
         YOUTUBE_COOKIES_BROWSER: Joi.string().allow('').optional(),
         YOUTUBE_COOKIES_FILE: Joi.string().allow('').optional(),
+        // AI Vision (Gemini) phân tích khung hình video phát hiện mã vận đơn
+        GEMINI_API_KEY: Joi.string().allow('').optional(),
+        GEMINI_VISION_MODEL: Joi.string()
+          .allow('')
+          .default('gemini-3.5-flash-lite'),
       }),
     }),
     PrismaModule,

@@ -9,6 +9,8 @@ import type {
   OrderVideoClipItem,
   OrderVideoOrdersQuery,
   OrderVideosAnalyticsResponse,
+  VideoAnalysisJobStatus,
+  VideoAnalyzerCapabilities,
   YouTubeConnectionStatus,
 } from '../types/order-videos.types';
 
@@ -69,6 +71,31 @@ export const orderVideosApi = {
     payload: AddManualVideoPayload,
   ): Promise<OrderLiveVideoItem> =>
     apiClient.post('/order-videos/videos', payload),
+
+  getSystemCapabilities: (): Promise<VideoAnalyzerCapabilities> =>
+    apiClient.get('/order-videos/system-capabilities'),
+
+  uploadYouTubeCookies: (
+    content: string,
+  ): Promise<{
+    cookiesConfigured: boolean;
+    cookiesSource: 'FILE';
+    cookieLinesCount: number;
+  }> => apiClient.post('/order-videos/youtube/cookies', { content }),
+
+  startVideoAnalysis: (
+    videoId: string,
+    payload: {
+      startSec?: number;
+      endSec?: number;
+      fullVideo?: boolean;
+      intervalSec?: number;
+    },
+  ): Promise<VideoAnalysisJobStatus> =>
+    apiClient.post(`/order-videos/videos/${videoId}/analyze`, payload),
+
+  getVideoAnalysisStatus: (videoId: string): Promise<VideoAnalysisJobStatus> =>
+    apiClient.get(`/order-videos/videos/${videoId}/analyze-status`),
 
   runOcrScan: (
     videoId: string,

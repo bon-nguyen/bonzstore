@@ -16,9 +16,11 @@ import { promisify } from 'util';
 import { ADMIN_MANAGER_ROLES } from '../../common/constants/rbac.constants';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import { buildMediaExecEnv, resolveMediaBinary } from './media-bin.util';
 import {
   AddManualVideoDto,
   AnalyticsQueryDto,
+  AnalyzeVideoDto,
   BarcodeScanDto,
   BulkMatchOrdersByTimeDto,
   CreateClipDto,
@@ -29,9 +31,11 @@ import {
   OrderVideoPlatform,
   OrderVideoSource,
   UpdateOccurrenceDto,
+  UploadYouTubeCookiesDto,
   VideosListQueryDto,
   VideoVisibility,
 } from './dto/order-videos.dto';
+import { VideoAnalyzerService } from './video-analyzer.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -174,6 +178,7 @@ export class OrderVideosService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly videoAnalyzer: VideoAnalyzerService,
   ) {}
 
   async onModuleInit() {
@@ -1107,6 +1112,106 @@ export class OrderVideosService implements OnModuleInit {
     };
   }
 
+  async getSystemCapabilities(currentUser: AuthenticatedUser) {
+    this.assertAdminOrManager(currentUser);
+    return this.videoAnalyzer.getCapabilities();
+  }
+
+  async uploadYouTubeCookies(
+    dto: UploadYouTubeCookiesDto,
+    currentUser: AuthenticatedUser,
+  ) {
+    this.assertAdminOrManager(currentUser);
+    return this.videoAnalyzer.saveCookiesFile(dto.content);
+  }
+
+  async startVideoAnalysis(
+    videoId: string,
+    dto: AnalyzeVideoDto,
+    currentUser: AuthenticatedUser,
+  ) {
+    this.assertAdminOrManager(currentUser);
+    await this.ensureInitialized();
+
+    const video = this.videos.find((v) => v.id === videoId);
+    if (!video) {
+      throw new NotFoundException('Không tìm thấy video livestream cần phân tích');
+    }
+
+    return this.videoAnalyzer.startAnalysisJob(video, dto, async (detections) => {
+      const touchedCodes = new Set<string>();
+      const maxDur = video.durationSeconds > 0 ? video.durationSeconds : 86400;
+
+      for (const det of detections) {
+        const duplicate = this.occurrences.some(
+          (o) =>
+            o.videoId === video.id &&
+            o.orderCode === det.orderCode &&
+            Math.abs(o.timestampSec - det.timestampSec) < 30,
+        );
+        if (duplicate) continue;
+
+        this.occurrences.push({
+          id: randomUUID(),
+          orderCode: det.orderCode,
+          platform: det.platform,
+          videoId: video.id,
+          timestampSec: det.timestampSec,
+          startSec: det.timestampSec,
+          endSec: Math.min(maxDur, det.timestampSec + 90),
+          manualRange: false,
+          classification: 'PACKING',
+          manualOverride: false,
+          source: 'OCR_AUTO',
+          confidence: det.confidence,
+          note: det.note,
+          recordedAt: new Date(
+            new Date(video.actualStartTime || video.publishedAt).getTime() +
+              det.timestampSec * 1000,
+          ).toISOString(),
+          createdBy: currentUser.email,
+        });
+        touchedCodes.add(det.orderCode);
+      }
+
+      if (touchedCodes.size > 0) {
+        this.recomputeVideoBoundaries(video.id);
+        for (const code of touchedCodes) {
+          this.reclassifyOrder(code);
+        }
+      }
+
+      video.ocrStatus = 'COMPLETED';
+      video.lastOcrAt = new Date().toISOString();
+      await this.persistToDb();
+    });
+  }
+
+  async getVideoAnalysisStatus(
+    videoId: string,
+    currentUser: AuthenticatedUser,
+  ) {
+    this.assertAdminOrManager(currentUser);
+    return (
+      this.videoAnalyzer.getJobStatus(videoId) || {
+        jobId: '',
+        videoId,
+        stage: 'IDLE',
+        progressPercent: 0,
+        startSec: 0,
+        endSec: 0,
+        intervalSec: 5,
+        framesTotal: 0,
+        framesProcessed: 0,
+        detectedCount: 0,
+        detectedItems: [],
+        error: null,
+        startedAt: '',
+        finishedAt: null,
+      }
+    );
+  }
+
   async listVideoOccurrences(videoId: string, currentUser: AuthenticatedUser) {
     this.assertAdminOrManager(currentUser);
     await this.ensureInitialized();
@@ -1684,12 +1789,10 @@ export class OrderVideosService implements OnModuleInit {
     const cookiesBrowser = this.configService
       .get<string>('YOUTUBE_COOKIES_BROWSER', '')
       .trim();
-    const cookiesFile = this.configService
-      .get<string>('YOUTUBE_COOKIES_FILE', '')
-      .trim();
+    const resolvedCookiesFile = this.videoAnalyzer.resolveCookiesFilePath();
     const cookieArgs: string[] = [];
-    if (cookiesFile && fs.existsSync(cookiesFile)) {
-      cookieArgs.push('--cookies', cookiesFile);
+    if (resolvedCookiesFile) {
+      cookieArgs.push('--cookies', resolvedCookiesFile);
     } else if (cookiesBrowser) {
       cookieArgs.push('--cookies-from-browser', cookiesBrowser);
     }
@@ -1711,7 +1814,7 @@ export class OrderVideosService implements OnModuleInit {
         const url = `https://www.youtube.com/watch?v=${seg.youtubeVideoId}`;
 
         await execFileAsync(
-          'yt-dlp',
+          resolveMediaBinary('yt-dlp'),
           [
             ...cookieArgs,
             '--download-sections',
@@ -1725,7 +1828,7 @@ export class OrderVideosService implements OnModuleInit {
             partFile,
             url,
           ],
-          { timeout: 180_000 },
+          { timeout: 180_000, env: buildMediaExecEnv() },
         );
         partFiles.push(partFile);
       }
@@ -1743,7 +1846,7 @@ export class OrderVideosService implements OnModuleInit {
         fs.writeFileSync(concatListPath, concatContent, 'utf8');
 
         await execFileAsync(
-          'ffmpeg',
+          resolveMediaBinary('ffmpeg'),
           [
             '-y',
             '-f',
@@ -1756,7 +1859,7 @@ export class OrderVideosService implements OnModuleInit {
             'copy',
             finalPath,
           ],
-          { timeout: 120_000 },
+          { timeout: 120_000, env: buildMediaExecEnv() },
         );
       }
 
@@ -1766,12 +1869,16 @@ export class OrderVideosService implements OnModuleInit {
       await this.persistToDb();
       return clip;
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
       clip.exportStatus = 'EXPORT_FAILED';
       clip.exportError =
-        'Xuất MP4 thất bại do hạn chế tải video YouTube hoặc lỗi ffmpeg. Bạn vẫn có thể phát ghép trực tiếp trên trình duyệt.';
-      this.logger.warn(
-        `Clip export failed (${clip.id}): ${err instanceof Error ? err.message : String(err)}`,
-      );
+        errMsg.includes('Could not copy Chrome cookie database') ||
+        errMsg.includes('Failed to decrypt with DPAPI')
+          ? 'Chrome/Edge trên Windows khóa giải mã cookie trực tiếp. Hãy xuất file youtube-cookies.txt (tiện ích "Get cookies.txt LOCALLY") vào apps/api/youtube-cookies.txt và cấu hình YOUTUBE_COOKIES_FILE="youtube-cookies.txt" trong apps/api/.env.'
+          : errMsg.includes('Sign in') || errMsg.includes('Private video')
+            ? 'Video đang ở chế độ Riêng tư (Private). Hãy cấu hình YOUTUBE_COOKIES_FILE="youtube-cookies.txt" trong apps/api/.env để tải và cắt clip MP4.'
+            : 'Xuất MP4 thất bại do hạn chế tải video YouTube hoặc lỗi ffmpeg. Bạn vẫn có thể phát ghép trực tiếp trên trình duyệt.';
+      this.logger.warn(`Clip export failed (${clip.id}): ${errMsg}`);
       await this.persistToDb();
       throw new BadRequestException(clip.exportError);
     } finally {
@@ -2089,7 +2196,10 @@ export class OrderVideosService implements OnModuleInit {
     args: string[],
   ): Promise<boolean> {
     try {
-      await execFileAsync(bin, args, { timeout: 5000 });
+      await execFileAsync(resolveMediaBinary(bin), args, {
+        timeout: 5000,
+        env: buildMediaExecEnv(),
+      });
       return true;
     } catch {
       return false;
